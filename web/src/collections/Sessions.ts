@@ -4,6 +4,7 @@ import { recountSession } from '../lib/bookingEffects'
 import { exportSessionHandler } from '../lib/sessionExport'
 
 import { anyone, isAdmin } from '../lib/access'
+import { endDateNotBeforeStart } from '../lib/sessionDates'
 
 /** "Zduplikuj" makes the next turnus: what belongs to this one starts again. */
 const clearOnDuplicate: FieldHook = () => null
@@ -187,6 +188,8 @@ export const Sessions: CollectionConfig = {
             date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
             description: 'Puste przy zajęciach jednodniowych.',
           },
+          validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>
+            endDateNotBeforeStart(value, { siblingData }),
         },
       ],
     },

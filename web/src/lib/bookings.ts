@@ -248,8 +248,9 @@ const polishDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Warsaw' }
 
 /**
  * Whether the course's first day has come, as a calendar day IN POLAND. The
- * panel stores a date as Polish midnight (22:00 or 23:00 UTC the day before)
- * or as UTC midnight; both fall on the right day in Polish time, so comparing
+ * panel's picker stores noon UTC, the seed UTC midnight, and older rows may
+ * hold Polish midnight (22:00 or 23:00 UTC the day before); all of them fall
+ * on the right day in Polish time, so comparing
  * Polish dates (`YYYY-MM-DD`, which sorts as text) covers either.
  */
 export function courseStarted(sessionStart: string, now: Date): boolean {
