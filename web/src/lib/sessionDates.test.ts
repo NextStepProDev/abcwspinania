@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { endDateNotBeforeStart } from '@/lib/sessionDates'
 
 const MESSAGE = 'Data „Do” nie może być wcześniejsza niż „Od”.'
-const check = (startDate: unknown, endDate: unknown) => endDateNotBeforeStart(endDate, { siblingData: { startDate } })
+const check = (startDate: unknown, endDate: unknown) =>
+  endDateNotBeforeStart(endDate, { siblingData: { startDate } })
 
 test('an empty end date is a one-day session', () => {
   assert.equal(check('2027-06-26T12:00:00.000Z', null), true)
