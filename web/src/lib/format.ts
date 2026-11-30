@@ -124,8 +124,10 @@ const MONTHS_NOMINATIVE = [
 /**
  * ⚠️ Dates are read in UTC (`getUTCDate`, not `getDate`).
  *
- * With a "dayOnly" picker Payload stores a CALENDAR DATE as UTC midnight
- * ("2027-06-26T00:00:00.000Z"). That is not a moment in time but a day in a
+ * With a "dayOnly" picker Payload stores a CALENDAR DATE as noon UTC
+ * ("2027-06-26T12:00:00.000Z"; its DatePicker sets the hour to 12 minus the
+ * browser's offset), and the seed writes UTC midnight. Either way the UTC date
+ * is the calendar date. That is not a moment in time but a day in a
  * calendar, so converting it into the server's timezone is a bug: in any zone
  * west of UTC, UTC midnight falls on the previous day locally and the WHOLE
  * site shifts back by one day. Measured under TZ=America/New_York: the session
