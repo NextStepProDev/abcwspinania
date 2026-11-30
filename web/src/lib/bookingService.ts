@@ -23,6 +23,7 @@ import {
   campBookingConsentForStorage,
 } from '@/lib/consent'
 import type { EmailLanguage } from '@/lib/email/language'
+import { startOfPolishDay } from '@/lib/polishDay'
 import type { Booking, Camp, Course, Customer, Session } from '@/payload-types'
 
 /**
@@ -154,10 +155,9 @@ async function accountFor(
 
 const NO_ACCOUNT: AccountOutcome = { accountId: null, newAccount: null, unconfirmedAccount: null }
 
-function startOfTodayUtc(): number {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
-  return d.getTime()
+/** A session that began before today, in Poland, can no longer be booked. */
+function startedBeforeToday(startDate: string): boolean {
+  return !(Date.parse(startDate) >= startOfPolishDay(new Date()).getTime())
 }
 
 export async function createBooking(payload: Payload, input: BookingInput): Promise<BookingResult> {
@@ -185,7 +185,7 @@ export async function createBooking(payload: Payload, input: BookingInput): Prom
       course.id === input.courseId &&
       course._status === 'published' &&
       (session.status === 'open' || session.status === 'waitlist') &&
-      Date.parse(session.startDate) >= startOfTodayUtc()
+      !startedBeforeToday(session.startDate)
     if (!session || !course || !bookable) {
       await commitTransaction(req)
       return { kind: 'unavailable' }
@@ -378,7 +378,7 @@ export async function createCampBookings(
       camp.kind === 'camp' &&
       camp._status === 'published' &&
       (session.status === 'open' || session.status === 'waitlist') &&
-      Date.parse(session.startDate) >= startOfTodayUtc()
+      !startedBeforeToday(session.startDate)
     if (!session || !camp || !bookable) {
       await commitTransaction(req)
       return { kind: 'unavailable' }

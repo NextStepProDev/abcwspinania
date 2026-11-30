@@ -4,6 +4,7 @@ import { bookingsListUrl, listUrl, whereOf, type ListCondition } from '@/lib/adm
 import { ACTIVE_STATUSES } from '@/lib/bookings'
 import { dashboardConditions, sessionBookingsConditions } from '@/lib/dashboardConditions'
 import { formatDateRange } from '@/lib/format'
+import { startOfPolishDay } from '@/lib/polishDay'
 
 /**
  * What needs the school's attention, above Payload's list of collections on
@@ -14,10 +15,9 @@ import { formatDateRange } from '@/lib/format'
  * database directly, with no API round trip.
  */
 
-function startOfTodayUtc(): string {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
-  return d.toISOString()
+/** Today's first instant in Poland — see `startOfPolishDay`. */
+function startOfToday(): string {
+  return startOfPolishDay(new Date()).toISOString()
 }
 
 export async function SchoolDashboard({ payload, user }: { payload: Payload; user?: TypedUser }) {
@@ -67,7 +67,7 @@ export async function SchoolDashboard({ payload, user }: { payload: Payload; use
     where: {
       and: [
         { status: { in: ['open', 'waitlist'] } },
-        { startDate: { greater_than_equal: startOfTodayUtc() } },
+        { startDate: { greater_than_equal: startOfToday() } },
       ],
     },
     sort: 'startDate',
