@@ -1,6 +1,8 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { startOfPolishDay } from '@/lib/polishDay'
+
 import type {
   Course,
   Camp,
@@ -225,15 +227,12 @@ export function getCamp(slug: string): Promise<Camp | null> {
  * not "now" — otherwise a session starting this morning would disappear from
  * the site by the afternoon, while it is still running.
  *
- * Midnight is computed in UTC, not locally. Sessions are written by a "dayOnly"
- * picker, i.e. as UTC midnight; comparing them against local midnight shifts the
- * boundary by the timezone offset and, west of UTC, drops a session starting
- * TODAY. The same rule as for date formatting (see `formatDateRange`).
+ * The day is the POLISH day, not the server's UTC one: see `startOfPolishDay`
+ * for why its first instant is the boundary that works for every way a session
+ * date is stored.
  */
 function startOfToday(): string {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
-  return d.toISOString()
+  return startOfPolishDay(new Date()).toISOString()
 }
 
 export function getUpcomingSessions(limit = 100): Promise<Session[]> {

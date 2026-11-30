@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import { isAdmin } from '@/lib/access'
 import { personDataDocument, type PersonDataCopy } from '@/lib/personDataDocument'
+import { startOfPolishDay } from '@/lib/polishDay'
 import { checkEmail } from '@/lib/validation'
 
 /**
@@ -83,8 +84,7 @@ export async function erasureSummary(payload: Payload, email: string): Promise<E
         overrideAccess: true,
       })
     : null
-  const today = new Date()
-  today.setUTCHours(0, 0, 0, 0)
+  const today = startOfPolishDay(new Date())
   const upcoming = bookings.length
     ? await payload.find({
         collection: 'bookings',

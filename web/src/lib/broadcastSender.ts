@@ -33,6 +33,7 @@ import { mailboxFor, senderFor, type MailKind } from '@/lib/email/mailboxes'
 import { renderRichText } from '@/lib/email/richText'
 import { broadcastEmail, type BroadcastReason } from '@/lib/email/templates'
 import { ensureToken, oneClickUnsubscribeUrl, unsubscribeUrl } from '@/lib/newsletter'
+import { startOfPolishDay } from '@/lib/polishDay'
 import type { Broadcast, BroadcastDelivery } from '@/payload-types'
 
 /**
@@ -70,10 +71,9 @@ const TICK_MS = 20_000
 
 type Req = Partial<PayloadRequest>
 
-function startOfTodayUtc(): string {
-  const d = new Date()
-  d.setUTCHours(0, 0, 0, 0)
-  return d.toISOString()
+/** Today's first instant in Poland — see `startOfPolishDay`. */
+function startOfToday(): string {
+  return startOfPolishDay(new Date()).toISOString()
 }
 
 function idOf(value: unknown): number | null {
@@ -122,7 +122,7 @@ export async function recipientsOf(
       : {
           and: [
             { status: { in: statuses } },
-            { 'session.startDate': { greater_than_equal: startOfTodayUtc() } },
+            { 'session.startDate': { greater_than_equal: startOfToday() } },
             { 'session.status': { in: ['open', 'waitlist'] } },
             ...upcomingKind(broadcast.audience),
           ],

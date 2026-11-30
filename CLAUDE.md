@@ -855,6 +855,14 @@ silently stop recognising it.
     collection description says how to save the photo as JPG. SVG stays:
     Payload itself rejects a file with a script ("SVG file contains potentially
     harmful content"), and `next/image` serves SVG without optimisation.
+31. **"Today" is the POLISH day: `startOfPolishDay` / `polishDate` from
+    `src/lib/polishDay.ts`, never `setUTCHours(0, 0, 0, 0)`** (since 30.11.2026).
+    The server runs on UTC, so the UTC day let yesterday's sessions be booked
+    until 01:00/02:00 Polish time and dropped sessions stored as Polish midnight
+    on their own first day — in five copies. Polish midnight as an instant is
+    the one boundary that is right for all three ways a session date is stored
+    (noon UTC, UTC midnight, Polish midnight). The `expiry.ts` cut-offs are
+    deliberately a day earlier and stay as they are.
 
 ---
 
