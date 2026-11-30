@@ -963,7 +963,7 @@ npm ci
 npm run migrate                       # schema from the migrations in the repo
 npm run dev                           # site :3000, panel :3000/admin
 
-npm run lint && npx tsc --noEmit && npm test && npm run build
+npm run lint && npm run format:check && npx tsc --noEmit && npm test && npm run build
 npm run audit                             # BLOCKING gate in CI (npm audit + exceptions)
 npm run test:integration                  # with npm run dev running (see below)
 npm run generate:types && git diff --exit-code src/payload-types.ts

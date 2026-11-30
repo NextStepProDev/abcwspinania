@@ -32,8 +32,9 @@ export function polishDate(instant: Date | number): string {
 export function startOfPolishDay(now: Date): Date {
   const [year, month, day] = polishDate(now).split('-').map(Number)
   const twoHoursBefore = Date.UTC(year, month - 1, day) - 2 * 60 * 60 * 1000
-  const candidate = polishDate(twoHoursBefore) === polishDate(now)
-    ? twoHoursBefore
-    : twoHoursBefore + 60 * 60 * 1000
+  const candidate =
+    polishDate(twoHoursBefore) === polishDate(now)
+      ? twoHoursBefore
+      : twoHoursBefore + 60 * 60 * 1000
   return new Date(candidate)
 }

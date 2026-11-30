@@ -14,8 +14,14 @@ function onOrAfterToday(startDate: string, now: Date): boolean {
 }
 
 test('the Polish day begins at 23:00 UTC in winter and 22:00 UTC in summer', () => {
-  assert.equal(startOfPolishDay(new Date('2026-12-01T10:00:00Z')).toISOString(), '2026-11-30T23:00:00.000Z')
-  assert.equal(startOfPolishDay(new Date('2026-07-16T10:00:00Z')).toISOString(), '2026-07-15T22:00:00.000Z')
+  assert.equal(
+    startOfPolishDay(new Date('2026-12-01T10:00:00Z')).toISOString(),
+    '2026-11-30T23:00:00.000Z',
+  )
+  assert.equal(
+    startOfPolishDay(new Date('2026-07-16T10:00:00Z')).toISOString(),
+    '2026-07-15T22:00:00.000Z',
+  )
 })
 
 test('half past midnight in Poland is already the new Polish day, while UTC is still on yesterday', () => {
@@ -39,8 +45,20 @@ test("today's session counts however it was stored, all day long", () => {
 
 test('both daylight-saving switches keep the boundary on Polish midnight', () => {
   // Spring forward on Sunday 29 March 2026, fall back on Sunday 25 October 2026 — both at 01:00 UTC.
-  assert.equal(startOfPolishDay(new Date('2026-03-29T12:00:00Z')).toISOString(), '2026-03-28T23:00:00.000Z')
-  assert.equal(startOfPolishDay(new Date('2026-03-30T12:00:00Z')).toISOString(), '2026-03-29T22:00:00.000Z')
-  assert.equal(startOfPolishDay(new Date('2026-10-25T12:00:00Z')).toISOString(), '2026-10-24T22:00:00.000Z')
-  assert.equal(startOfPolishDay(new Date('2026-10-26T12:00:00Z')).toISOString(), '2026-10-25T23:00:00.000Z')
+  assert.equal(
+    startOfPolishDay(new Date('2026-03-29T12:00:00Z')).toISOString(),
+    '2026-03-28T23:00:00.000Z',
+  )
+  assert.equal(
+    startOfPolishDay(new Date('2026-03-30T12:00:00Z')).toISOString(),
+    '2026-03-29T22:00:00.000Z',
+  )
+  assert.equal(
+    startOfPolishDay(new Date('2026-10-25T12:00:00Z')).toISOString(),
+    '2026-10-24T22:00:00.000Z',
+  )
+  assert.equal(
+    startOfPolishDay(new Date('2026-10-26T12:00:00Z')).toISOString(),
+    '2026-10-25T23:00:00.000Z',
+  )
 })
