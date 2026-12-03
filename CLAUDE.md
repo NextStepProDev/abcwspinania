@@ -34,6 +34,7 @@ change, so a reference like "see 'Emails (Brevo)'" points to the file below.
 | `server-and-deploy.md` | Memory budget · First-run checklist · Backups · Temporary domain and Cloudflare |
 | `redirects.md` | Redirects from the old site (and the sitemap's `revalidate`) |
 | `testing-and-docs.md` | Manual tests · School guide · Integration tests |
+| `performance.md` | Performance profile — what limits the site, how to measure again |
 
 A new topic goes into a new file there, with `paths:`, and a row in this
 table — not back into this file. Keep this file well under the limit.
@@ -970,7 +971,7 @@ npm run generate:types && git diff --exit-code src/payload-types.ts
 
 # nginx.conf — the name `app` does not resolve outside the compose network,
 # so for the test we replace it with an IP address
-sed 's|http://app:3000|http://127.0.0.1:3000|g' ../deploy/nginx.conf > /tmp/n.conf
+sed 's|server app:3000;|server 127.0.0.1:3000;|' ../deploy/nginx.conf > /tmp/n.conf
 docker run --rm -v /tmp/n.conf:/etc/nginx/conf.d/default.conf:ro \
   -v "$PWD/../deploy/certs:/etc/nginx/certs:ro" nginx:1.31-alpine nginx -t
 
