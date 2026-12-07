@@ -416,14 +416,19 @@ of defence is `timeout 300` on the command itself.
   back to an older one. **On a Payload bump:** `npm ls undici esbuild` in
   `web/`; if `esbuild` is still pre-fix (in 3.92.1: 0.18 through `drizzle-kit`)
   — check it has not got into the image.
-- **`dompurify` forced to 3.4.17** (`overrides["monaco-editor"].dompurify`
+- **`dompurify` forced to 3.5.1** (`overrides["monaco-editor"].dompurify`
   in `web/package.json`, since 22.10.2026) — the same reason and the same form
   as `undici`: that day **critical** and **high** alerts were published in
   3.4.15, which `monaco-editor` from `@payloadcms/ui` pins to the exact number.
   The code editor never starts here (rule 19), but the audit gate stopped every
-  PR, including the Next patch. The fix is a patch alone. **On a Payload bump:**
-  `npm ls dompurify`; when `monaco-editor` comes with ≥ 3.4.17 — remove this
-  `overrides` entry and this paragraph (in Payload 3.92.1 still 3.4.15).
+  PR, including the Next patch. First 3.4.17 (a patch); since 07.12.2026 3.5.1
+  — on 03.12 a **high** alert `GHSA-hrxw-jjj6-2g2j` (fixed only in 3.5.0, a
+  minor) stopped every PR, all four Dependabot ones included. **On a Payload
+  bump:** `npm ls dompurify`; when `monaco-editor` comes with ≥ 3.5.0 — remove
+  this `overrides` entry and this paragraph (in Payload 3.94.2 still 3.4.15).
+- **`ws` 8.23.1 by the lock alone** (07.12.2026, high `GHSA-37g9-w4hg-h9qr`,
+  fixed in 8.23.0). `payload` and `happy-dom` both accept `^8`, so
+  `npm update ws` was enough — no `overrides` entry, nothing to undo later.
 - **Next 16.4.6** (since 18.11.2026; 16.4.3 since 25.10.2026, 16.4.2 since
   22.10.2026). 16.4.6 closes two `moderate` cache holes
   (`GHSA-mfr8-8qww-v76h`, `GHSA-vc7v-qv4w-wrv8` — `'use cache'`, which we do
