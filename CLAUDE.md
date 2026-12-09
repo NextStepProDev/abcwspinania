@@ -604,6 +604,14 @@ silently stop recognising it.
    passes without Postgres, and a failure in production gives an empty section
    instead of a 500. It logs `warn`, not `error` — no database during the build
    is an expected scenario, not a failure.
+   ⚠️ **The pages baked that way are removed from the image**
+   (`web/scripts/drop-build-time-pages.mjs`, run by the Dockerfile, since
+   09.12.2026). Left in, Next served them to the first visitor after every
+   deploy (stale-while-revalidate): `/obozy` without camps, `/o-nas` with the
+   photo placeholder, until a refresh. Without them the first request renders
+   from the database (`x-nextjs-cache: MISS`). The script fails the build when
+   it finds no files to remove — on a Next bump that moves them, fix the
+   script; do not delete the step.
 3. **Every collection query gives `limit` explicitly.** Payload returns **10**
    items by default; without it the list gets cut without an error and without
    a trace in the logs.

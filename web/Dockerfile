@@ -29,6 +29,11 @@ ENV NODE_OPTIONS=--no-deprecation
 # SecretsUsedInArgOrEnv warning — a false alarm here, but by the next warning
 # nobody would look any more.
 RUN PAYLOAD_SECRET=placeholder-tylko-do-budowania npm run build
+# Pages with `revalidate` were just rendered WITHOUT the database (empty camp
+# list, photo placeholders). Left in the image, they are what the first visitor
+# after every deploy sees. Removing them makes Next render each one from the
+# database on its first request — the reasons are in the script.
+RUN node scripts/drop-build-time-pages.mjs .next/standalone
 
 FROM node:26-alpine AS runner
 WORKDIR /app
