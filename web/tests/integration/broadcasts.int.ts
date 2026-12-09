@@ -501,8 +501,9 @@ test('broadcasts: to a camp turnus it goes from the camp sender, to a course fro
   const toCamp = outbox.find((m) => m.to === email('campmail-a'))
   const toCourse = outbox.find((m) => m.to === email('coursemail-a'))
   assert.equal(toCamp?.fromName, 'ABC Wspinania · Obozy')
-  // Each kind has its own sender since 27.11.2026 (`email/mailboxes.ts`).
-  assert.equal(toCourse?.fromName, 'ABC Wspinania')
+  // Each kind has its own sender since 27.11.2026, the course name since
+  // 09.12.2026 (`email/mailboxes.ts`).
+  assert.equal(toCourse?.fromName, 'ABC Wspinania · Kursy')
 })
 
 test('broadcasts: the qualification card goes attached when ticked — and only with a card set', async () => {
