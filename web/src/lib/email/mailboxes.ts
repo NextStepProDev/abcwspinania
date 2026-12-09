@@ -21,12 +21,16 @@ export interface MailSender {
 
 type Env = Record<string, string | undefined>
 
-/** A parent sees at once what the email is about (decided 21.10.2026). */
+/**
+ * The recipient sees at once what the email is about: camps decided
+ * 21.10.2026, courses 09.12.2026 — the same names as the senders in Brevo.
+ */
 export const CAMP_SENDER_NAME = 'ABC Wspinania · Obozy'
+export const COURSE_SENDER_NAME = 'ABC Wspinania · Kursy'
 
 const NAMES: Record<MailKind, string> = {
   general: 'ABC Wspinania',
-  course: 'ABC Wspinania',
+  course: COURSE_SENDER_NAME,
   camp: CAMP_SENDER_NAME,
 }
 
