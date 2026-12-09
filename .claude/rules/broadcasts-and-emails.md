@@ -156,9 +156,11 @@ API** (`src/lib/email/brevo.ts`), not through SMTP.
   about it arrive. Empty = the general ones (locally and in CI — keep them
   empty there). It becomes the sender only on `EMAIL_FROM`'s domain: set before
   the school's domain is authenticated (or a Gmail typed in locally), it would
-  be a sender Brevo refuses. Course names stay "ABC Wspinania", camp ones
-  "ABC Wspinania · Obozy". New email code takes `senderFor(kind)` and
-  `mailboxFor(kind)`, never `ADMIN_NOTIFY_EMAIL` directly.
+  be a sender Brevo refuses. Course emails go as "ABC Wspinania · Kursy"
+  (since 09.12.2026), camp ones "ABC Wspinania · Obozy", the rest
+  "ABC Wspinania" — the same names as the senders in Brevo. New email code
+  takes `senderFor(kind)` and `mailboxFor(kind)`, never `ADMIN_NOTIFY_EMAIL`
+  directly.
 - **The sender domain has no mailbox** (no MX record). A reply to an email
   "from" `zapisy@` will not arrive anywhere — that is why every email someone
   may reply to MUST have `replyTo` (contact message notification: the person

@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { CAMP_SENDER_NAME, mailboxFor, sameDomain, senderFor } from '@/lib/email/mailboxes'
+import {
+  CAMP_SENDER_NAME,
+  COURSE_SENDER_NAME,
+  mailboxFor,
+  sameDomain,
+  senderFor,
+} from '@/lib/email/mailboxes'
 
 const school = {
   EMAIL_FROM: 'biuro@abcwspinania.info',
@@ -15,7 +21,7 @@ test('after the switch each kind has its own mailbox: sender, replies and notifi
   assert.equal(mailboxFor('camp', school), 'obozy@abcwspinania.info')
   assert.equal(mailboxFor('general', school), 'biuro@abcwspinania.info')
   assert.deepEqual(senderFor('course', school), {
-    name: 'ABC Wspinania',
+    name: COURSE_SENDER_NAME,
     address: 'kursy@abcwspinania.info',
   })
   assert.deepEqual(senderFor('camp', school), {
@@ -32,6 +38,8 @@ test('an empty mailbox falls back to the general one — locally and in CI nothi
     assert.equal(senderFor(kind, testing).address, 'zapisy@szkolawspinaczkowa.pl')
   }
   assert.equal(senderFor('camp', testing).name, CAMP_SENDER_NAME, 'the camp name stays')
+  assert.equal(senderFor('course', testing).name, COURSE_SENDER_NAME, 'the course name stays')
+  assert.equal(senderFor('general', testing).name, 'ABC Wspinania')
   assert.equal(mailboxFor('course', {}), undefined)
 })
 
