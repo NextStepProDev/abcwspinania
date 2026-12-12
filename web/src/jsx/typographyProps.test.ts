@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { withTypography } from '@/jsx/typographyProps'
 
-const N = ' '
+const N = '\u00A0'
 
 test('a string child of an HTML element is fixed', () => {
   assert.deepEqual(withTypography('p', { children: 'Obozy i wyjazdy' }), {

@@ -4,7 +4,7 @@ import {
 } from '@payloadcms/richtext-lexical/react'
 import type { ComponentProps } from 'react'
 
-import { fixOrphans } from '@/lib/typography'
+import { fixTextNode } from '@/lib/typography'
 
 type Props = ComponentProps<typeof PayloadRichText>
 
@@ -14,7 +14,7 @@ type Props = ComponentProps<typeof PayloadRichText>
  *
  * Payload renders the text with its own compiled JSX, which our runtime
  * (`src/jsx/`) does not reach, so the Polish typography is applied here, to
- * every text node, before any other converter sees it.
+ * every text node (inline code excepted), before any other converter sees it.
  */
 export function RichText({ converters, ...props }: Props) {
   const withTypography: JSXConvertersFunction = (args) => {
@@ -28,7 +28,7 @@ export function RichText({ converters, ...props }: Props) {
     return {
       ...base,
       text: (textArgs: Parameters<typeof text>[0]) =>
-        text({ ...textArgs, node: { ...textArgs.node, text: fixOrphans(textArgs.node.text) } }),
+        text({ ...textArgs, node: fixTextNode(textArgs.node) }),
     }
   }
 
