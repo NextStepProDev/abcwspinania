@@ -877,6 +877,23 @@ silently stop recognising it.
     the one boundary that is right for all three ways a session date is stored
     (noon UTC, UTC midnight, Polish midnight). The `expiry.ts` cut-offs are
     deliberately a day earlier and stay as they are.
+32. **Polish typography is applied by the JSX runtime, not by hand** (since
+    12.12.2026). A one-letter word (a, i, o, u, w, z) must not stay at the end
+    of a line — the production audit found ~200 such places on 26 pages. The
+    fix is global, so nobody has to remember it:
+    - `tsconfig.json` sets `jsxImportSource: "@/jsx"`; `src/jsx/` wraps React's
+      runtime and runs every string child (of elements AND components — a bare
+      `<Link>` label stayed unfixed while only elements were covered) through
+      `fixOrphans()` from `lib/typography.ts`. Server and browser run the same
+      code, so hydration matches. `<style>`, `<script>`, `<code>`, `<pre>`,
+      `<textarea>` are left alone.
+    - Rich text from the panel is rendered by Payload's own compiled JSX, out
+      of the runtime's reach: it goes through `components/RichText.tsx`, and
+      ESLint blocks importing `RichText` from Payload anywhere else.
+    - Not covered: strings in attributes (`alt`, `placeholder`) and emails —
+      neither wraps like prose. Verify with the audit: render pages and count a
+      one-letter word followed by an ordinary space — 0 expected.
+    No justified text (`text-align: justify`) on the site — left-aligned only.
 
 ---
 

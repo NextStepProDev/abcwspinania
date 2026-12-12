@@ -1,7 +1,8 @@
-import { RichText, type JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
+import type { JSXConvertersFunction } from '@payloadcms/richtext-lexical/react'
 import type { SerializedHeadingNode } from '@payloadcms/richtext-lexical'
 
 import { anchorId, tableOfContents, type TocEntry } from '@/lib/format'
+import { RichText } from '@/components/RichText'
 
 /**
  * Post body with anchors on level-two headings.
