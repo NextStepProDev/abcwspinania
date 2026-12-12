@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import { RichText } from '@/components/RichText'
 
 import { getCourse, getCourses, getSessionsForCourse, getSiteConfig, telHref } from '@/lib/content'
 import {

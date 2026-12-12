@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { RichText } from '@payloadcms/richtext-lexical/react'
+import { RichText } from '@/components/RichText'
 
 import { getAboutPage, getInstructors, getSiteConfig, asImage } from '@/lib/content'
 import { yearsSince, focalPosition, croppedSource, pluralPl } from '@/lib/format'
