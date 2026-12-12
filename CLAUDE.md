@@ -886,7 +886,11 @@ silently stop recognising it.
       `<Link>` label stayed unfixed while only elements were covered) through
       `fixOrphans()` from `lib/typography.ts`. Server and browser run the same
       code, so hydration matches. `<style>`, `<script>`, `<code>`, `<pre>`,
-      `<textarea>` are left alone.
+      `<textarea>` are left alone; so is inline code in rich text.
+    - The no-break space is written as the `\u00A0` escape, never as a literal
+      character — invisible in the source, an editor would turn it back into an
+      ordinary space, and a test comparing literals would not notice. A test
+      checks the code point.
     - Rich text from the panel is rendered by Payload's own compiled JSX, out
       of the runtime's reach: it goes through `components/RichText.tsx`, and
       ESLint blocks importing `RichText` from Payload anywhere else.
