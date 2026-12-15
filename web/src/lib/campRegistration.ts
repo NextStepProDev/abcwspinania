@@ -20,6 +20,7 @@ import {
 } from '@/lib/campContract'
 import { contractPdf } from '@/lib/contractPdf'
 import { readPrivateFile } from '@/lib/privateFiles'
+import { markSignature, signatureMarkText } from '@/lib/signatureMark'
 import { idOf, recordEmailIssue } from '@/lib/bookingEffects'
 import {
   campActivitiesConsentForStorage,
@@ -320,6 +321,27 @@ async function contractSignature(
 }
 
 /**
+ * The scan from "Ustawienia obozów" made fit for a contract anyone can receive
+ * (`signatureMark.ts`). A scan that cannot be processed goes in as none — never
+ * whole: the contract comes out unsigned and the booking gets the same note as
+ * with no scan at all; the actual reason is in the log. The number in the note
+ * is the sign-up's first booking (by `createdAt`) with a place.
+ */
+async function markedSignature(
+  payload: Payload,
+  note: Parameters<typeof signatureMarkText>[0],
+): Promise<{ bytes: Uint8Array; type: 'jpg' } | null> {
+  const scan = await contractSignature(payload)
+  if (!scan) return null
+  try {
+    return { bytes: await markSignature(scan.bytes, signatureMarkText(note)), type: 'jpg' }
+  } catch (error) {
+    payload.logger.error({ err: error }, 'Failed to prepare the contract signature')
+    return null
+  }
+}
+
+/**
  * The contract for the children of one sign-up (`campContract.ts`): the
  * parent from the first of them (the address is copied onto each), every
  * child with its turnus, the price and the day of concluding. Null when the
@@ -362,7 +384,12 @@ export async function buildContract(
     price: input.price,
     ownSleepingBags: Boolean(input.camp?.ownSleepingBags),
   }
-  const signature = await contractSignature(payload)
+  const signature = await markedSignature(payload, {
+    bookingId: lead.id,
+    concludedOn: input.concludedOn,
+    parentFirstName: lead.firstName,
+    parentLastName: lead.lastName,
+  })
   const bytes = await contractPdf(data, signature)
   return { bytes, fileName: contractFileName(season, lead.lastName), signed: Boolean(signature) }
 }
