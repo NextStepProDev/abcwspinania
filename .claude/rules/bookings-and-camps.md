@@ -320,6 +320,22 @@ The whole path works without an account; an account for those who want one.
   (`modifyResponseHeaders`, since 22.10.2026): Payload sends none, and
   Cloudflare keeps a `.png` without this header at its edge — a download by the
   school account would hand the signature to anyone asking for that address.
+  **The scan goes into the contract processed, never whole**
+  (`lib/signatureMark.ts`, since 15.12.2026): anyone can sign up and receive a
+  contract, and `pdfimages` takes an embedded picture out whole — the scan went
+  in as uploaded (1800 px with a transparent background on a stand-in), a
+  clean signature to paste onto any document. Now it is turned upright, fitted
+  within 420 × 190 px (~150 dpi in the 200 × 90 pt box it is drawn in — BOTH
+  sides: a width limit alone let a portrait photo through at full height),
+  flattened on white and overprinted in red with "Umowa nr <id> · <day of
+  conclusion> · <initial. surname>" in slanted rows, as a JPEG. The id is the
+  sign-up's first booking with a place — Krzysiek finds it in the panel. The note is drawn from
+  Inter's glyph outlines, not SVG text — text needs system fonts, which the
+  Alpine image lacks. Validity does not rest on this picture: a pasted image
+  is not a handwritten signature, and the tour-operator law asks for the
+  contract on a durable medium, which the emailed PDF is. A scan that fails to
+  process goes in as none (logged), never whole. Contracts sent before 0.13.8
+  carry the full scan; that cannot be undone.
   Without a chosen signature the contract goes out with an empty space for the
   organiser's signature, and the booking gets a note ("Mail, który nie doszedł"
   on the dashboard). **Deleting the file in "Pliki prywatne" clears the field in
