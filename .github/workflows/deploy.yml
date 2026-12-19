@@ -289,39 +289,59 @@ jobs:
         # URLs), where the client's old site still runs — the test would fail
         # there on every deploy. SMOKE_URL is deleted after the domain switch.
         # Without either variable the step is skipped.
+        # Runs ON the server (see the curl wrapper): Cloudflare's Bot Fight Mode answers 403 to a curl
+        # from a CI runner, which turned healthy deploys red on every site that has it on.
         if: vars.SMOKE_URL != '' || vars.SITE_URL != ''
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           BASE_URL: ${{ vars.SMOKE_URL || vars.SITE_URL }}
-        run: |
-          # The value is a space-separated list of accepted HTTP codes.
-          # /api/courses must return 200 even with an empty collection — public
-          # read access is declared in CODE (access.read in src/collections),
-          # so unlike the previous CMS there is no "403 until someone clicks
-          # the permissions" state.
-          declare -A CHECKS=(
-            ["${BASE_URL}/"]=200
-            ["${BASE_URL}/robots.txt"]=200
-            ["${BASE_URL}/sitemap.xml"]=200
-            ["${BASE_URL}/api/courses"]=200
-            ["${BASE_URL}/admin"]="200 302"
-          )
-          FAILED=0
-          for url in "${!CHECKS[@]}"; do
-            WANT="${CHECKS[$url]}"
-            CODE="000"
-            for attempt in 1 2 3; do
-              CODE=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "$url" || echo "000")
-              case " $WANT " in *" $CODE "*) break;; esac
-              echo "  ${url} -> HTTP ${CODE} (attempt ${attempt}/3), retrying in 5 s..."
-              sleep 5
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: BASE_URL
+          script: |
+            # Ask nginx on THIS machine under the site's own host name (`--resolve`), not the public address.
+            # Cloudflare's Bot Fight Mode answers 403 to a curl from a CI runner, and that verdict says nothing
+            # about whether the release is healthy. `-k`: the request goes to 127.0.0.1, so the certificate
+            # cannot match; the connection never leaves the machine.
+            curl() {
+              local arg host=""
+              for arg in "$@"; do
+                case "$arg" in https://*) host="${arg#https://}"; host="${host%%/*}" ;; esac
+              done
+              command curl -k ${host:+--resolve "${host}:443:127.0.0.1"} "$@"
+            }
+
+            # The value is a space-separated list of accepted HTTP codes.
+            # /api/courses must return 200 even with an empty collection — public
+            # read access is declared in CODE (access.read in src/collections),
+            # so unlike the previous CMS there is no "403 until someone clicks
+            # the permissions" state.
+            declare -A CHECKS=(
+              ["${BASE_URL}/"]=200
+              ["${BASE_URL}/robots.txt"]=200
+              ["${BASE_URL}/sitemap.xml"]=200
+              ["${BASE_URL}/api/courses"]=200
+              ["${BASE_URL}/admin"]="200 302"
+            )
+            FAILED=0
+            for url in "${!CHECKS[@]}"; do
+              WANT="${CHECKS[$url]}"
+              CODE="000"
+              for attempt in 1 2 3; do
+                CODE=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "$url" || echo "000")
+                case " $WANT " in *" $CODE "*) break;; esac
+                echo "  ${url} -> HTTP ${CODE} (attempt ${attempt}/3), retrying in 5 s..."
+                sleep 5
+              done
+              case " $WANT " in
+                *" $CODE "*) echo "OK   HTTP ${CODE}  ${url}" ;;
+                *) echo "FAIL HTTP ${CODE} (expected ${WANT})  ${url}"; FAILED=1 ;;
+              esac
             done
-            case " $WANT " in
-              *" $CODE "*) echo "OK   HTTP ${CODE}  ${url}" ;;
-              *) echo "FAIL HTTP ${CODE} (expected ${WANT})  ${url}"; FAILED=1 ;;
-            esac
-          done
-          if [ "$FAILED" -ne 0 ]; then
-            echo "ERROR: at least one public URL did not respond correctly."
-            exit 1
-          fi
-          echo "Smoke test passed."
+            if [ "$FAILED" -ne 0 ]; then
+              echo "ERROR: at least one public URL did not respond correctly."
+              exit 1
+            fi
+            echo "Smoke test passed."
