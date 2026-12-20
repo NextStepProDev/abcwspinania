@@ -172,6 +172,12 @@ it has no history in Google and no mail, so taking it over cuts off nothing.
   The sitemap, canonical addresses and structured data tell Google about
   `abcwspinania.info` from day one, so at the switch there is nothing to change
   or rebuild. The smoke test checks `SMOKE_URL` in the meantime.
+- **State after the switch:** the `szkolawspinaczkowa.pl` blocks in `nginx.conf`
+  are only a 301 to `abcwspinania.info` (path and query kept, served over HTTPS
+  with the domain's own Origin certificate). The domain is NOT dropped: local
+  development sends email from it. On the day: `PUBLIC_URL` in the server's
+  `.env` to the target domain, `SMOKE_URL` deleted, Cloudflare SSL mode back to
+  Full (strict) once the target domain's Origin certificate is in `certs/`.
 - **The nginx blocks for the target domain do not know about the temporary
   one.** On the day of the switch the fragment marked in `nginx.conf` is removed
   (or replaced with a 301 to the target domain), the `SMOKE_URL` variable is
