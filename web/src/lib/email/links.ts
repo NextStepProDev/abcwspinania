@@ -23,6 +23,14 @@ export function tokenLink(path: string, token: string): string {
 }
 
 /**
+ * `https://…/admin/reset/…` — the panel's own "set a new password" screen,
+ * which takes the token in the path (Payload's `admin.routes.reset`, default).
+ */
+export function panelResetLink(token: string): string {
+  return `${publicUrl()}/admin/reset/${encodeURIComponent(token)}`
+}
+
+/**
  * Where the unsubscribe header of a NON-newsletter email leads — our page,
  * not Brevo's list (`withServiceUnsubscribe` in `email/brevo.ts`). GET shows
  * the page, Gmail's one-click POST is answered and changes nothing.

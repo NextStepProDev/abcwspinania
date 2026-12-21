@@ -1,11 +1,23 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../lib/access'
-import { publicUrl } from '../lib/email/links'
-import { panelAccountChangedEmail } from '../lib/email/templates'
+import { panelResetLink, publicUrl } from '../lib/email/links'
+import { panelAccountChangedEmail, resetPasswordEmail } from '../lib/email/templates'
 
 /** `req.context` key: this account's password is being changed in this update. */
 const passwordChangedKey = (id: number | string) => `panelPasswordChanged:${id}`
+
+/**
+ * How long the panel's "set a new password" link works, in hours — also said
+ * in the email. One hour is Payload's own default; set here so the email
+ * cannot state a different time than the token really has.
+ */
+export const PANEL_RESET_LINK_HOURS = 1
+
+/** The panel keeps a full name ("Imię i nazwisko"); the greeting needs the first. */
+function firstNameOf(user: unknown): string | null {
+  return (user as { name?: string | null } | null)?.name?.trim().split(/\s+/)[0] || null
+}
 
 /**
  * Admin panel accounts.
@@ -40,6 +52,22 @@ export const Users: CollectionConfig = {
     cookies: {
       sameSite: 'Lax',
       secure: process.env.NODE_ENV === 'production',
+    },
+    // Our own reset email, linking from `PUBLIC_URL`. Payload's default one
+    // builds the link from the request's Host only when that origin is on the
+    // CORS/CSRF allowlist (`utilities/getRequestOrigin.js`); we have no list
+    // and deliberately no `serverURL` (CLAUDE.md, "Emails (Brevo)"), so the
+    // link came out as a bare `/admin/reset/…` that no mail client can open.
+    // Found 21.12.2026, when Krzysiek could not reset his panel password.
+    forgotPassword: {
+      expiration: PANEL_RESET_LINK_HOURS * 60 * 60 * 1000,
+      generateEmailSubject: () => resetPasswordEmail('pl', { url: '', firstName: null }).subject,
+      generateEmailHTML: ({ token, user } = {}) =>
+        resetPasswordEmail('pl', {
+          firstName: firstNameOf(user),
+          url: panelResetLink(token ?? ''),
+          validHours: PANEL_RESET_LINK_HOURS,
+        }).html,
     },
   },
   // School accounts only. Payload's default would be "anyone logged in",

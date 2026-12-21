@@ -209,10 +209,17 @@ API** (`src/lib/email/brevo.ts`), not through SMTP.
   outside the list (`auth/extractJWT.js`) — i.e. every save in a panel opened
   under a different domain. `SITE_URL` is the TARGET domain, and the panel works
   today under a temporary one — setting it would log the panel out on
-  `szkolawspinaczkowa.pl`. Without it the link in the password reset email takes
-  the domain from the request: checked 01.10.2026, from the browser comes a full
-  `http://…/admin/reset/…`. The warning and a link without a domain
-  (`/admin/reset/…`) appear only when called from `payload run`, where there is
-  no request.
+  `szkolawspinaczkowa.pl`.
+  **⚠️ So the panel's reset email is OURS** (`auth.forgotPassword` in
+  `Users.ts`, link from `panelResetLink()` = `PUBLIC_URL`, since 21.12.2026).
+  On 01.10.2026 Payload's default email took the domain from the request, but
+  Payload now uses the Host only when it is on the CORS/CSRF list
+  (`utilities/getRequestOrigin.js`, already so in 3.92.1) — without a list the
+  link went out as a bare `/admin/reset/…`, and Krzysiek could not reset his
+  password after the domain switch. The warning in the log
+  ("Request origin "https://…" is not in the CORS/CSRF allowlist") still comes
+  with every panel reset — Payload computes the origin before it calls our
+  template — and is harmless. A Payload email WITHOUT our template (a new
+  `auth` collection, `verify` on `users`) would get the bare link again.
 - **Free plan limit: 300 emails a day.** With the newsletter, a paid plan is
   Krzysiek's decision.
