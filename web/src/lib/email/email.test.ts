@@ -265,7 +265,8 @@ test('every recipient is sent without consent to open and click tracking', () =>
 // --- participant accounts ---------------------------------------------------
 
 import { verifyAccountEmail, resetPasswordEmail } from '@/lib/email/templates'
-import { publicUrl, tokenLink } from '@/lib/email/links'
+import { panelResetLink, publicUrl, tokenLink } from '@/lib/email/links'
+import { PANEL_RESET_LINK_HOURS, Users } from '@/collections/Users'
 
 const account = { firstName: 'Ola', url: 'https://x.pl/konto/potwierdz?token=abc', validHours: 2 }
 
@@ -315,6 +316,27 @@ test('email links use PUBLIC_URL, not the build-time site address', () => {
       tokenLink('/konto/ustaw-haslo', 'a/b+c'),
       'https://szkolawspinaczkowa.pl/konto/ustaw-haslo?token=a%2Fb%2Bc',
     )
+  } finally {
+    if (before === undefined) delete process.env.PUBLIC_URL
+    else process.env.PUBLIC_URL = before
+  }
+})
+
+// Found 21.12.2026: Payload's default reset email for panel accounts linked to
+// a bare `/admin/reset/…` (no allowlisted origin, no `serverURL`), and
+// Krzysiek's link did nothing. The panel's email is ours now, from PUBLIC_URL.
+test('the panel password reset email links to the full PUBLIC_URL address', () => {
+  const before = process.env.PUBLIC_URL
+  process.env.PUBLIC_URL = 'https://abcwspinania.info'
+  try {
+    assert.equal(panelResetLink('a/b'), 'https://abcwspinania.info/admin/reset/a%2Fb')
+    const forgot = Users.auth && typeof Users.auth === 'object' ? Users.auth.forgotPassword : null
+    assert.ok(forgot?.generateEmailHTML, 'Users must send its own reset email')
+    const html = forgot.generateEmailHTML({ token: 'abc123', user: { name: 'Krzysztof Wróbel' } })
+    assert.ok(typeof html === 'string')
+    assert.match(html, /href="https:\/\/abcwspinania\.info\/admin\/reset\/abc123"/)
+    assert.match(html, /Cześć Krzysztof!/)
+    assert.match(html, new RegExp(`przez ${PANEL_RESET_LINK_HOURS} godz`))
   } finally {
     if (before === undefined) delete process.env.PUBLIC_URL
     else process.env.PUBLIC_URL = before
