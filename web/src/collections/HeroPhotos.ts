@@ -57,6 +57,8 @@ function heroPhotos(options: {
       // panel's thumbnail, so the list does not load 4000 px originals.
       imageSizes: [{ name: 'medium', width: 750, position: 'centre' }],
       adminThumbnail: 'medium',
+      // Re-saved without metadata, as in Media (audit, 22.12.2026).
+      resizeOptions: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
       mimeTypes: WEB_IMAGE_TYPES,
       // A saved crop replaces the file (rule 26); framing is the focal point.
       crop: false,

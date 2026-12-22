@@ -11,6 +11,7 @@ import {
 } from '@/lib/campRegistration'
 import {
   expiredBookingsWhere,
+  expiredDeliveriesWhere,
   expiredMessagesWhere,
   finishedSessionsWhere,
   msUntilDailySweep,
@@ -56,6 +57,18 @@ export async function deleteStalePendingNewsletter(): Promise<void> {
  * Deletes contact-form messages past their retention (`lib/expiry.ts`) — the
  * period the privacy policy promises.
  */
+/** Broadcast delivery rows past `DELIVERY_RECORD_MONTHS` (`lib/expiry.ts`). */
+export async function deleteExpiredDeliveries(): Promise<void> {
+  const payload = await getPayload({ config })
+  const { docs } = await payload.delete({
+    collection: 'broadcast-deliveries',
+    where: expiredDeliveriesWhere(new Date()),
+    overrideAccess: true,
+  })
+  if (docs.length)
+    payload.logger.info(`Deleted ${docs.length} broadcast delivery row(s) past retention`)
+}
+
 export async function deleteExpiredMessages(): Promise<void> {
   const payload = await getPayload({ config })
   const { docs, errors } = await payload.delete({
@@ -165,6 +178,7 @@ export async function runDailySweep(): Promise<void> {
     deleteStaleUnverifiedAccounts().catch(warn('Unconfirmed-account cleanup')),
     deleteStalePendingNewsletter().catch(warn('Unconfirmed-newsletter cleanup')),
     deleteExpiredMessages().catch(warn('Contact-message cleanup')),
+    deleteExpiredDeliveries().catch(warn('Broadcast delivery cleanup')),
     anonymizeExpiredBookings().catch(warn('Booking anonymization')),
     finishPastSessions().catch(warn('Marking past sessions finished')),
     getPayload({ config })

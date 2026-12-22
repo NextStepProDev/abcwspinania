@@ -75,6 +75,9 @@ export const GalleryPhotos: CollectionConfig = {
         position: 'centre',
       },
     ],
+    // The original is re-saved on upload without its metadata: a phone photo's
+    // GPS and camera would otherwise be served publicly (audit, 22.12.2026).
+    resizeOptions: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
     mimeTypes: WEB_IMAGE_TYPES,
     // No focal point: the gallery never crops (columns keep each photo's own
     // shape, the lightbox uses object-contain), so the point set in the panel

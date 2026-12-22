@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 
-import { takeToken, type Bucket } from '@/lib/rateLimit'
+import { limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
 
 /**
  * A limit on the site's form actions that send email or check a secret,
@@ -50,5 +50,5 @@ export async function actionAllowed(): Promise<boolean> {
   }
   if (!ip) return true
   store.__actionBuckets ??= new Map()
-  return takeToken(store.__actionBuckets, ip, LIMIT, Date.now())
+  return takeToken(store.__actionBuckets, limitKey(ip), LIMIT, Date.now())
 }

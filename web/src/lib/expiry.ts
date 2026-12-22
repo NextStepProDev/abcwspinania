@@ -299,3 +299,21 @@ export function msUntilDailySweep(now: Date, hour = DAILY_SWEEP_HOUR): number {
   // Unreachable: tomorrow's hour is always more than a minute away.
   return 24 * 60 * 60 * 1000
 }
+
+/**
+ * One row per address a broadcast went to (`broadcast-deliveries`): deleted
+ * this many months after the row was made, unless it is still waiting in the
+ * queue — a broadcast in progress keeps its list (audit, 22.12.2026).
+ */
+export const DELIVERY_RECORD_MONTHS = 12
+
+export function expiredDeliveriesWhere(now: Date, months = DELIVERY_RECORD_MONTHS): Where {
+  const cutoff = new Date(now)
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - months)
+  return {
+    and: [
+      { createdAt: { less_than: cutoff.toISOString() } },
+      { status: { not_equals: 'pending' } },
+    ],
+  }
+}
