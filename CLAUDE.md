@@ -988,6 +988,13 @@ silently stop recognising it.
 - **`nginx.conf` is mounted from the host**, so `up -d` will not reload it with
   an unchanged image tag — the deploy does an explicit `nginx -t` and
   `nginx -s reload`.
+- **Foreign host names are closed at nginx** (22.12.2026, as in
+  enjoytheride): `default_server` blocks on 80 and 443 answer 444 to any host
+  but ours — a scanner on the bare IP, a stranger's domain pointed here. The
+  smoke test (`curl --resolve`), Cloudflare and certbot use our names.
+- **Cloudflare's ranges are compared every Monday**
+  (`.github/workflows/cloudflare-ips.yml`): a red run = `set_real_ip_from` in
+  `deploy/nginx.conf` no longer matches Cloudflare's lists — fix it, Deploy.
 
 ### Local verification
 
