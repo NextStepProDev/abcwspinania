@@ -9,7 +9,6 @@ name: Test data
 #
 #   seed       — removes the previous test data and creates it afresh
 #   clean      — removes it only; lists (ids only) what appeared WITHOUT the tag
-#   clean-all  — also removes what appeared without the tag since testing began
 #
 # The repository is PUBLIC, so this job's logs are public too. The tester's
 # inbox and the test accounts' password are therefore secrets (TEST_INBOX,
@@ -28,7 +27,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [seed, clean, clean-all]
+        options: [seed, clean]
         default: seed
       confirm:
         description: Type "test-data" to confirm changing data on production
@@ -109,7 +108,6 @@ jobs:
           case "$ACTION" in
             seed) ARG="" ;;
             clean) ARG="clean" ;;
-            clean-all) ARG="clean-all" ;;
             *) echo "ERROR: unknown action $ACTION" >&2; exit 1 ;;
           esac
           # shellcheck disable=SC2086 # an empty ARG must vanish, not be an empty word
