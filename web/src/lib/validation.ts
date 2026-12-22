@@ -159,8 +159,16 @@ export function checkName(raw: string, empty = 'To pole jest wymagane.'): string
   if (name.length > LIMITS.name) return `Najwyżej ${LIMITS.name} znaków.`
   if (!/^[\p{L}\s.'’-]+$/u.test(name)) return 'Tylko litery — bez cyfr i znaków specjalnych.'
   if ((name.match(/\p{L}/gu) ?? []).length < 2) return 'Co najmniej 2 litery.'
+  // Letters and dots pass the rule above: "www.bank.pl" is a name by it. A
+  // name goes into the confirmation e-mail, so an address here is a link
+  // from our domain (audit, 22.12.2026).
+  if (LINK_IN_NAME.test(name))
+    return 'Tu wpisz samo imię lub nazwisko — bez adresów stron i e-maili.'
   return undefined
 }
+
+const LINK_IN_NAME =
+  /www\.|\.(com|pl|eu|net|org|info|xyz|ru|io|top|site|click|online|shop|de|cz|sk|biz|co)\b/i
 
 export function checkEmail(raw: string): string | undefined {
   const email = raw.trim()

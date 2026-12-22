@@ -1,8 +1,14 @@
-import type { CollectionConfig } from 'payload'
+import { ValidationError, type CollectionConfig } from 'payload'
 
 import { isAdmin } from '../lib/access'
 import { panelResetLink, publicUrl } from '../lib/email/links'
 import { panelAccountChangedEmail, resetPasswordEmail } from '../lib/email/templates'
+
+/**
+ * The shortest panel password. Payload's own minimum is 3 characters, and one
+ * account holds every participant's personal data (audit, 22.12.2026).
+ */
+export const PANEL_PASSWORD_MIN = 12
 
 /** `req.context` key: this account's password is being changed in this update. */
 const passwordChangedKey = (id: number | string) => `panelPasswordChanged:${id}`
@@ -94,6 +100,29 @@ export const Users: CollectionConfig = {
     // request can update several accounts. A reset through the emailed link
     // runs no update hooks (`auth/operations/resetPassword.js`) and sends
     // nothing — that link already proved the inbox.
+    // Payload checks no strength of its own; the plain password is in the data
+    // only here, before it is hashed.
+    beforeValidate: [
+      ({ data }) => {
+        const password = data?.password
+        if (
+          typeof password === 'string' &&
+          password.length > 0 &&
+          password.length < PANEL_PASSWORD_MIN
+        ) {
+          throw new ValidationError({
+            collection: 'users',
+            errors: [
+              {
+                path: 'password',
+                message: `Hasło musi mieć co najmniej ${PANEL_PASSWORD_MIN} znaków.`,
+              },
+            ],
+          })
+        }
+        return data
+      },
+    ],
     beforeChange: [
       ({ data, operation, originalDoc, req }) => {
         if (

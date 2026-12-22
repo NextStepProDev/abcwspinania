@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { expiredBookingsWhere, finishedSessionsWhere, msUntilDailySweep } from '@/lib/expiry'
+import {
+  expiredBookingsWhere,
+  expiredDeliveriesWhere,
+  finishedSessionsWhere,
+  msUntilDailySweep,
+} from '@/lib/expiry'
 
 /**
  * Bookings are kept five years from the end of the year the course took
@@ -166,4 +171,11 @@ test('a timer that fires a moment early does not run the sweep twice', () => {
     new Date(now.getTime() + msUntilDailySweep(now)).toISOString(),
     '2026-07-12T06:00:00.000Z',
   )
+})
+
+test('retention: a broadcast delivery row (one address) is deleted 12 months after it was made, unless still pending', () => {
+  const now = new Date('2027-06-15T10:00:00.000Z')
+  const where = JSON.stringify(expiredDeliveriesWhere(now))
+  assert.match(where, /"createdAt":\{"less_than":"2026-06-15T10:00:00\.000Z"\}/)
+  assert.match(where, /"status":\{"not_equals":"pending"\}/)
 })

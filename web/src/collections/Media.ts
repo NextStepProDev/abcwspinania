@@ -94,6 +94,9 @@ export const Media: CollectionConfig = {
         position: 'centre',
       },
     ],
+    // The original is re-saved on upload without its metadata: a phone photo's
+    // GPS and camera would otherwise be served publicly (audit, 22.12.2026).
+    resizeOptions: { width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true },
     mimeTypes: WEB_IMAGE_TYPES,
     // No crop tool: saving a crop REPLACES the stored file, so the cut-off
     // part is gone for every other place the photo appears in a different
