@@ -195,10 +195,8 @@ jobs:
         with:
           context: web
           platforms: linux/arm64
-          # SITE_URL is the repository variable with the TARGET domain — also
-          # while the site temporarily runs under another (see "Domena
-          # tymczasowa" in CLAUDE.md); it bakes in the base URL for the
-          # sitemap, robots and canonical URLs.
+          # SITE_URL is the repository variable with the site's domain; it bakes
+          # in the base URL for the sitemap, robots and canonical URLs.
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ vars.SITE_URL || 'http://localhost:3000' }}
           push: true

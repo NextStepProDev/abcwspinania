@@ -6,6 +6,7 @@ import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 
 import { VERIFY_LINK_HOURS } from '@/collections/Customers'
+import { confirmWithPassword } from '@/lib/accountConfirm'
 import { sendAccountExistsEmail, sendPasswordLink, sendVerificationLink } from '@/lib/accountEmails'
 import { actionAllowed, TOO_MANY_ATTEMPTS } from '@/lib/actionLimit'
 import { clearLoginCookie, getCurrentCustomer, setLoginCookie } from '@/lib/auth'
@@ -305,6 +306,44 @@ export async function resendVerification(
     console.error('Failed to resend a participant confirmation link:', error)
   }
   return { status: 'done', message: RESENT_MESSAGE }
+}
+
+// --- Confirming the address: the emailed link plus the password --------------
+
+/** The form behind the confirmation link — see `lib/accountConfirm.ts`. */
+export async function confirmAddress(
+  _previous: FormState<{ password?: string }>,
+  formData: FormData,
+): Promise<FormState<{ password?: string }>> {
+  const password = field(formData, 'password')
+  if (!password) return { status: 'error', errors: { password: 'Wpisz hasło.' } }
+  if (!(await actionAllowed())) return { status: 'error', message: TOO_MANY_ATTEMPTS }
+
+  try {
+    const payload = await getPayload({ config })
+    const result = await confirmWithPassword(payload, field(formData, 'token'), password)
+    if (result.kind === 'wrongPassword') {
+      return {
+        status: 'error',
+        message:
+          'Nieprawidłowe hasło. Po 5 nieudanych próbach logowanie blokuje się na 15 minut — możesz też ustawić nowe hasło poniżej.',
+      }
+    }
+    if (result.kind !== 'loggedIn') {
+      return {
+        status: 'error',
+        message: 'Ten link już nie działa. Odśwież stronę albo otwórz najnowszy mail od nas.',
+      }
+    }
+    await setLoginCookie(result.token, result.exp)
+  } catch (error) {
+    console.error('Failed to confirm a participant address:', error)
+    return {
+      status: 'error',
+      message: 'Nie udało się potwierdzić adresu. Spróbuj ponownie za chwilę.',
+    }
+  }
+  redirect('/konto?address=confirmed')
 }
 
 // --- Setting a new password from the emailed link ----------------------------

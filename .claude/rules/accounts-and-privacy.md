@@ -118,7 +118,7 @@ role will not turn a participant into an administrator. Cost: rule 28.
   five wrong attempts lock someone else's account for 15 minutes.
 - **Login requires a confirmed address** (`auth.verify`). Payload's
   verification token does NOT expire by itself, so expiry is OURS: the link
-  works for 48 h (`VERIFY_LINK_HOURS`), checked on `/konto/potwierdz` against
+  works for 48 h (`VERIFY_LINK_HOURS`), checked in `lib/accountConfirm.ts` against
   the `verificationSentAt` field (set on every send). The endpoint
   `/api/customers/verify/:token` would skip this check — **closed in nginx**
   (works locally). The new-password link works for 2 h (`RESET_LINK_HOURS`).
@@ -128,6 +128,18 @@ role will not turn a participant into an administrator. Cost: rule 28.
   confirmed (reported in testing). We save `_verified` through
   `payload.db.updateOne`, because Payload's field hook clears the token on every
   `update` setting `_verified`.
+- **⚠️ The link confirms only together with the account's password** (since
+  22.12.2026, audit, Mateusz's decision; `lib/accountConfirm.ts`). Opening it
+  used to be enough: a stranger registers on a parent's address with their OWN
+  password, the parent clicks (or a mail scanner opens the link), the account
+  comes alive and `claimBookings` attaches the parent's bookings — the stranger
+  logs in and reads the child's PESEL and health. A button without the password
+  would stop the scanner, not the click. The password is checked by
+  `payload.login` (same lock, 5 guesses): "unverified" (403) means the password
+  was right. Then the person is logged in at once, so there is no extra step.
+  Someone without the password sets a new one ("Nie pamiętam hasła") — that
+  replaces the stranger's password and proves the inbox. Do not go back to
+  confirming on opening.
 - **"Wyślij link ponownie"** — in three places: after a correct password on an
   unconfirmed account (Payload says so only AFTER checking the password), on the
   expired link page and on `/konto/wyslij-link` (the link "Nie dotarł mail z

@@ -18,6 +18,7 @@ import {
   richText,
   test,
 } from './harness'
+import { confirmWithPassword } from '@/lib/accountConfirm'
 import { newToken } from '@/lib/newsletter'
 import { saveAccountDetails } from '@/lib/accountDetails'
 
@@ -26,12 +27,14 @@ import { saveAccountDetails } from '@/lib/accountDetails'
  * account emails link to.
  */
 
+const PASSWORD = 'integration-test-password'
+
 async function unconfirmedAccount(name: string, sentAt: Date) {
   const customer = await payload.create({
     collection: 'customers',
     data: {
       email: email(name),
-      password: 'integration-test-password',
+      password: PASSWORD,
       firstName: name,
       lastName: 'Test',
       phone: '+48600100200',
@@ -51,20 +54,59 @@ async function unconfirmedAccount(name: string, sentAt: Date) {
     id: customer.id,
     data: { _verificationToken: token, verificationSentAt: sentAt.toISOString() },
   })
-  return { id: customer.id, token }
+  return { id: customer.id, token, address: customer.email }
 }
 
-test('the confirmation link still says "confirmed" when opened again', async () => {
-  // Reported 10.10.2026: the account was confirmed, yet the page said the
-  // link did not work — a second opening (a reload, a mail scanner, a double
-  // click) found the token already gone.
-  const { id, token } = await unconfirmedAccount('confirm-twice', new Date())
-  const first = await (await http(`/konto/potwierdz?token=${token}`)).text()
-  assert.match(first, /Adres potwierdzony/)
-  const second = await (await http(`/konto/potwierdz?token=${token}`)).text()
-  assert.match(second, /Adres potwierdzony/, 'second opening')
+test('opening the confirmation link confirms nothing; the link with the password does', async () => {
+  const { id, token, address } = await unconfirmedAccount('confirm', new Date())
+  const course = await makeCourse()
+  const session = await makeSession(course.id)
+  const booking = await makeBooking(session.id, 'confirm', { email: address })
+  const verified = async () =>
+    (await payload.findByID({ collection: 'customers', id, overrideAccess: true }))._verified
+  const owner = async () =>
+    (
+      await payload.findByID({
+        collection: 'bookings',
+        id: booking.id,
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).customer
+
+  // A mail scanner, or the owner of the address clicking out of habit while a
+  // stranger registered it: no account may come alive from that (22.12.2026).
+  const page = await (await http(`/konto/potwierdz?token=${token}`)).text()
+  assert.match(page, /Potwierdź adres/)
+  assert.equal(await verified(), false, 'opening the link confirmed the account')
+  assert.equal(await owner(), null, 'opening the link attached a booking')
+
+  assert.deepEqual(await confirmWithPassword(payload, token, 'not-the-password'), {
+    kind: 'wrongPassword',
+  })
+  assert.equal(await verified(), false, 'a wrong password confirmed the account')
+  assert.equal(await owner(), null)
+
+  const result = await confirmWithPassword(payload, token, PASSWORD)
+  assert.equal(result.kind, 'loggedIn')
+  assert.equal(await verified(), true)
+  assert.equal(await owner(), id, 'the booking made without an account joins it')
+
+  // Reported 10.10.2026: opened again, the link must not say it is broken.
+  const again = await (await http(`/konto/potwierdz?token=${token}`)).text()
+  assert.match(again, /Adres potwierdzony/, 'second opening')
+  assert.equal((await confirmWithPassword(payload, token, PASSWORD)).kind, 'loggedIn')
+  assert.equal((await confirmWithPassword(payload, token, 'wrong')).kind, 'wrongPassword')
+})
+
+test('confirming: guesses lock the account, an unknown token opens nothing', async () => {
+  const { id, token } = await unconfirmedAccount('confirm-guess', new Date())
+  for (let i = 0; i < 5; i++) await confirmWithPassword(payload, token, `guess-${i}`)
+  assert.equal((await confirmWithPassword(payload, token, PASSWORD)).kind, 'wrongPassword')
   const account = await payload.findByID({ collection: 'customers', id, overrideAccess: true })
-  assert.equal(account._verified, true)
+  assert.equal(account._verified, false)
+  for (const unknown of ['', 'f'.repeat(40)])
+    assert.equal((await confirmWithPassword(payload, unknown, PASSWORD)).kind, 'invalid')
 })
 
 test('an expired confirmation link confirms nothing', async () => {
@@ -74,6 +116,7 @@ test('an expired confirmation link confirms nothing', async () => {
   )
   const page = await (await http(`/konto/potwierdz?token=${token}`)).text()
   assert.match(page, /Ten link wygasł/)
+  assert.equal((await confirmWithPassword(payload, token, PASSWORD)).kind, 'expired')
   const account = await payload.findByID({ collection: 'customers', id, overrideAccess: true })
   assert.equal(account._verified, false)
 })

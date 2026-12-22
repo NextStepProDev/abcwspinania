@@ -13,7 +13,7 @@ Rzędkowice · Jura Krakowsko-Częstochowska · Polish-language site
 
 ---
 
-> **Status: in development.** Not deployed yet.
+> **Status: live** at [abcwspinania.info](https://abcwspinania.info) since December 2026.
 
 ## What this is
 
@@ -43,6 +43,15 @@ nothing to keep in sync by hand.
   with no price set reads as *wycena indywidualna* — never as free.
 - **A page per course**, with its own address, so a specific course can be sent to
   someone directly instead of "scroll down until you find it".
+- **Online booking for courses and camps**, with or without an account. Free
+  places are counted by the site; when a session is full, the waiting list opens.
+- **Camp paperwork without the paper chase.** A parent fills in one form for all
+  their children, and the contract is generated from it and emailed back with the
+  payment details and a deadline.
+- **Participant accounts.** Upcoming and past bookings in one place, and a way to
+  correct your own details — or delete the account.
+- **Emails and a newsletter.** Booking confirmations and reminders send
+  themselves; the newsletter goes only to people who confirmed they want it.
 - **A contact form that works.** Enquiries are stored and waiting in the panel —
   nothing depends on an email reaching an inbox, and nothing is lost if one doesn't.
   The phone number is a link you can tap.
@@ -56,24 +65,21 @@ nothing to keep in sync by hand.
 
 ## What's coming
 
-None of the following is built yet. They are the reason the foundation was designed
-the way it is.
-
-- 🗓️ **Online enrollment** for courses and camps, with participant accounts.
-- ✉️ **Email notifications and a newsletter**, with marketing consent recorded the
-  same careful way as the contact form's.
 - 📋 **Tourist Guarantee Fund reporting** — the statutory monthly filing of
   participant contracts, submitted through the fund's API instead of by hand.
-- 📊 **An operations view** for the school: camp calendar, rosters, and the figures
-  behind them.
+- 📊 **A camp calendar and charts** for the school, on top of today's dashboard.
 
 ## Privacy and security
 
 - **Enquiries are private.** Anyone may send one; only a signed-in member of the
-  school can read, edit, or delete them. The data never leaves the school's own
-  server.
+  school can read, edit, or delete them. The data is stored on the school's own
+  server; emails go out through a mail service named in the privacy policy.
 - **The panel is not advertised.** It is excluded from search engines, and the
   sign-in and password-reset paths are rate-limited against guessing.
+- **An account opens only for its owner.** Confirming an address takes both the
+  emailed link and the account's password.
+- **Data does not stay forever.** Children's health data is deleted a month after
+  the camp; messages, bookings and unconfirmed accounts have their own limits.
 - **Consent is evidence, not a checkbox.** The exact wording accepted, and when,
   is stored with the enquiry.
 - Modern transport encryption only, a strict content policy on the public pages,
