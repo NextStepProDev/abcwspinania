@@ -31,7 +31,7 @@ export const RESET_LINK_HOURS = 2
 
 /**
  * How long the address-confirmation link works, in hours. Payload's token has
- * NO expiry of its own, so ours is enforced by `/konto/potwierdz` against
+ * NO expiry of its own, so ours is enforced by `lib/accountConfirm.ts` against
  * `verificationSentAt` — set every time a link is sent (`lib/accountEmails.ts`),
  * so "send it again" restarts the clock. Payload's own
  * `/api/customers/verify/:token` would skip that check, so nginx closes it

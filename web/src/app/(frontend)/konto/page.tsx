@@ -13,12 +13,12 @@ export function generateMetadata() {
   return accountPageMetadata('Moje konto')
 }
 
-type Props = { searchParams: Promise<{ password?: string }> }
+type Props = { searchParams: Promise<{ password?: string; address?: string }> }
 
 export default async function AccountPage({ searchParams }: Props) {
   const customer = await getCurrentCustomer()
   if (!customer) redirect('/logowanie?next=/konto')
-  const { password } = await searchParams
+  const { password, address } = await searchParams
   const { upcoming, archive } = await bookingsOf(customer.id)
 
   return (
@@ -38,6 +38,12 @@ export default async function AccountPage({ searchParams }: Props) {
           {password === 'set' && (
             <div className="rounded-2xl border border-rope bg-rope-soft p-5 text-rope-dark">
               <FormDone title="Nowe hasło ustawione. Możesz korzystać z konta." />
+            </div>
+          )}
+
+          {address === 'confirmed' && (
+            <div className="rounded-2xl border border-rope bg-rope-soft p-5 text-rope-dark">
+              <FormDone title="Adres potwierdzony. Możesz korzystać z konta." />
             </div>
           )}
 

@@ -97,18 +97,18 @@ const VERIFY: Record<EmailLanguage, AccountCopy> = {
   pl: {
     subject: 'Potwierdź adres e-mail — ABC Wspinania',
     greeting: (name) => (name ? `Cześć ${name}!` : 'Cześć!'),
-    body: 'Dziękujemy za założenie konta. Kliknij przycisk, żeby potwierdzić, że ten adres należy do Ciebie — potem możesz się zalogować.',
+    body: 'Dziękujemy za założenie konta. Kliknij przycisk i wpisz hasło wybrane przy zakładaniu konta — potwierdzimy adres i od razu Cię zalogujemy.',
     action: 'Potwierdź adres',
     note: (h) =>
-      `Link działa przez ${h} godz. Jeśli nie zakładasz konta w ABC Wspinania, zignoruj tę wiadomość — bez potwierdzenia konto nie zadziała.`,
+      `Link działa przez ${h} godz. Jeśli nie zakładasz konta w ABC Wspinania, zignoruj tę wiadomość i nie wpisuj hasła — bez potwierdzenia konto nie zadziała.`,
   },
   en: {
     subject: 'Confirm your email address — ABC Wspinania',
     greeting: (name) => (name ? `Hi ${name}!` : 'Hi!'),
-    body: 'Thank you for creating an account. Click the button to confirm this address is yours — then you can log in.',
+    body: 'Thank you for creating an account. Click the button and enter the password you chose — we will confirm your address and log you in.',
     action: 'Confirm address',
     note: (h) =>
-      `The link works for ${h} hours. If you did not create an account, ignore this email — without confirmation the account will not work.`,
+      `The link works for ${h} hours. If you did not create an account, ignore this email and do not enter a password — without confirmation the account will not work.`,
   },
 }
 

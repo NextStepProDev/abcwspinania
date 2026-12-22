@@ -160,8 +160,11 @@ Since 06.10.2026. Template: Next Step Pro (`nsp-backup.sh`), running there since
 
 ## Temporary domain and Cloudflare (Domena tymczasowa i Cloudflare)
 
-Settled 26.09.2026. Until `abcwspinania.info` is switched (the client's old
-site still runs under it), the new site stands under
+**Switched on 20.12.2026:** the site runs under `abcwspinania.info`, and
+`szkolawspinaczkowa.pl` is a 301 to it. The points about the time before the
+switch stay as the reason things look the way they do.
+
+Settled 26.09.2026. Until the switch the new site stood under
 **`szkolawspinaczkowa.pl`**, behind Cloudflare. The domain was unused before —
 it has no history in Google and no mail, so taking it over cuts off nothing.
 

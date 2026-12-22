@@ -1022,30 +1022,9 @@ docker run --rm -v "$PWD/..:/repo" -w /repo rhysd/actionlint:latest -color
 
 ---
 
-## Next stages — deliberately outside this skeleton
+## Next stages
 
-1. **Bookings and participant accounts.** In Payload login is a property of a
-   collection (`auth: true`), so participant accounts will be **a second
-   collection with the same mechanism** — not a separate world, like the
-   users-permissions plugin in Strapi next to the administrator accounts.
-2. **Bookings, participant accounts, broadcasts** — the stage plan of
-   01.10.2026 (emails, permissions, accounts, course booking, panel, camps,
-   broadcasts, GDPR). Emails work since stage 0 (see "Emails (Brevo)"); the
-   contact form notifies Krzysiek, and the panel password reset goes out by
-   email. The marketing consent for the newsletter follows the same pattern as
-   `src/lib/consent.ts`: text + version, not a bare "yes".
-3. **Operations panel** — a camp calendar, charts. In Payload these are **custom
-   views in the same panel** (a documented feature), not a separate area in
-   Next.js, as it would have had to be with Strapi.
-
-## To be confirmed with the client
-
-- Whether the domain stays `abcwspinania.info`. It appears in
-  `deploy/nginx.conf` (three `server_name` blocks) and in the repository variable
-  `SITE_URL`. A grep for `abcwspinania.info` must return only these places.
-- Phone and email address — Krzysiek enters them in the `site-config` global in
-  the panel, without a commit and deploy. As long as the phone is empty, the site
-  **does not render** a `tel:` link instead of rendering a broken one.
-- The content model: six content collections (`Courses`, `Camps`, `Sessions`,
-  `Posts`, `Testimonials`, `Instructors`) and five globals. The labels in the
-  panel are in Polish — that is what Krzysiek sees.
+Bookings, participant accounts, camps, emails and broadcasts are built (see
+`.claude/rules/`). Still outside: a **camp calendar and charts** for the school —
+in Payload these are custom views in the same panel (a documented feature), not
+a separate area in Next.js.

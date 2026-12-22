@@ -13,9 +13,9 @@ import { confirmSubscription, unsubscribeByToken } from '@/lib/newsletter'
  * leak if it is shared.
  *
  * A BUTTON, not the link itself: mail scanners open every link in an email
- * before the person does. For an account that only proves the address
- * (`konto/potwierdz` confirms on opening); here a scanner would give consent
- * on someone's behalf, or withdraw it.
+ * before the person does, and a scanner would give consent on someone's
+ * behalf, or withdraw it. (An account asks for more, its password —
+ * `lib/accountConfirm.ts`.)
  */
 
 function tokenOf(formData: FormData): string {
