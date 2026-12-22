@@ -14,3 +14,8 @@ test('ordinary names stay accepted', () => {
     assert.equal(checkName(name), undefined, name)
   }
 })
+
+test('any domain ending is refused, not only the common ones; initials are fine', () => {
+  for (const name of ['bank.fr', 'Wejdz na zly-adres.app']) assert.ok(checkName(name), name)
+  for (const name of ['J.R. Nowak', 'St. John']) assert.equal(checkName(name), undefined, name)
+})
