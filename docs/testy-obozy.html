@@ -293,12 +293,12 @@
   </table>
 
   <h3>Z. Sprzątanie</h3>
-  <p>Na produkcji to samo workflow <span class="ui">Test data</span> z <b>camps</b> i akcją <b>clean</b> albo <b>clean-all</b>. Usuwa wszystko z <code>+abctestoboz-</code> w adresie, wszystko na turnusach testowych (zapisy z formularzami, szkice i wysyłki do nich) i same turnusy. Dane testów kursów (<code>+abctest-</code>) zostają. Rzeczy wpisane bez znacznika <b>wypisuje</b> — usuwa je dopiero <code>clean-all</code>.</p>
+  <p>Na produkcji to samo workflow <span class="ui">Test data</span> z <b>camps</b> i akcją <b>clean</b>. Usuwa wszystko z <code>+abctestoboz-</code> w adresie, wszystko na turnusach testowych (zapisy z formularzami, szkice i wysyłki do nich) i same turnusy. Dane testów kursów (<code>+abctest-</code>) zostają. Rzeczy wpisane bez znacznika <b>wypisuje</b> — usuwasz je ręcznie w panelu.</p>
   <table class="steps">
     <thead><tr><th>Nr</th><th>Co zrobić</th><th>Co ma się stać</th></tr></thead>
     <tr><td>Z1</td><td><span class="cmd">TEST_INBOX={{SKRZYNKA}}@gmail.com npm run seed:test:camps -- clean</span></td><td>„Removed camp test data…”. Potem „nothing has appeared without the tag” albo lista id do sprawdzenia w panelu.</td></tr>
-    <tr><td>Z2</td><td>Wszystko z listy to testy:
-      <span class="cmd">TEST_INBOX={{SKRZYNKA}}@gmail.com npm run seed:test:camps -- clean-all</span></td><td>„removed…” dla każdej pozycji i „Testing window closed”.</td></tr>
+    <tr><td>Z2</td><td>Usuń testowe pozycje z listy ręcznie w panelu, potem jeszcze raz:
+      <span class="cmd">TEST_INBOX={{SKRZYNKA}}@gmail.com npm run seed:test:camps -- clean</span></td><td>„Testing window closed”.</td></tr>
   </table>
 </section>
 

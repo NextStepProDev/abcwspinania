@@ -3,7 +3,6 @@
  *
  *   TEST_INBOX=you@gmail.com npm run seed:test:courses                # fresh test data
  *   TEST_INBOX=you@gmail.com npm run seed:test:courses -- clean       # remove it only
- *   TEST_INBOX=you@gmail.com npm run seed:test:courses -- clean-all   # … and what testers added by hand
  *
  * `npm run seed:test` is the same — the name the "Test data" workflow and the
  * course scenario used before the camps got their own script (22.10.2026).
@@ -89,7 +88,7 @@ async function leftovers(since: string, testSessions: number[], testBroadcasts: 
   return found
 }
 
-async function clean(all: boolean) {
+async function clean() {
   const testSessions = (
     await findAll('sessions', { note: { in: [SESSION_NOTE, OLD_SESSION_NOTE] } })
   ).map((row) => Number(row.id))
@@ -122,10 +121,10 @@ async function clean(all: boolean) {
   say(
     `Removed test data: everything with \`${TAG}\` in the address, and the test sessions (${testSessions.length}).`,
   )
-  await reportLeftovers(SINCE_KEY, extra, all)
+  await reportLeftovers(SINCE_KEY, extra)
 }
 
-await clean(command === 'clean-all')
+await clean()
 if (command !== 'seed') finish()
 
 await openWindow(SINCE_KEY)

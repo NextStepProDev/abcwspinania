@@ -62,11 +62,13 @@ export const isTestAddress = (email: unknown) =>
  * line with minimist and passes on only the positional words — a flag never
  * reaches the script, which then re-seeded instead of cleaning.
  */
-export const command = process.argv.includes('clean-all')
-  ? 'clean-all'
-  : process.argv.includes('clean')
-    ? 'clean'
-    : 'seed'
+// Removed on 23.12.2026: it deleted everything made since testing began, real
+// sign-ups included. Refused by name, or the word would fall through to a seed.
+if (process.argv.includes('clean-all')) {
+  throw new Error('`clean-all` no longer exists. Use `clean`, then delete the rest in the panel.')
+}
+
+export const command = process.argv.includes('clean') ? 'clean' : 'seed'
 
 export const payload: Payload = await getPayload({ config })
 payload.sendEmail = (async () => undefined) as Payload['sendEmail']
@@ -137,11 +139,11 @@ export const polishTime = (value: string) =>
  * What testers add by hand without a tag (an account on their real address,
  * a phone booking on a real session) cannot be told from real data by its
  * content — only by WHEN it was made. The first seed of a round stores that
- * moment in `payload.kv` under `sinceKey` (kept across re-seeds); `clean`
- * lists what appeared since, by id only, and `clean-all` removes it and
- * closes the window.
+ * moment in `payload.kv` under `sinceKey` (kept across re-seeds). What appeared
+ * since is only LISTED, by id: a person checks each in the panel and deletes
+ * the tests by hand. Once nothing is left, the window closes.
  */
-export async function reportLeftovers(sinceKey: string, extra: Leftovers, all: boolean) {
+export async function reportLeftovers(sinceKey: string, extra: Leftovers) {
   const since = await payload.kv.get<string>(sinceKey)
   const began = since ? polishTime(since) : ''
   const rows = Object.entries(extra).filter(([, ids]) => ids.length > 0) as [
@@ -152,27 +154,14 @@ export async function reportLeftovers(sinceKey: string, extra: Leftovers, all: b
     say('No stored start of testing — nothing to check beyond the tag.')
   } else if (rows.length === 0) {
     say(`Since testing began (${began}) nothing has appeared without the tag.`)
-  } else if (!all) {
+    await payload.kv.delete(sinceKey)
+    say('Testing window closed — the next seed starts a new one.')
+  } else {
     say(`Since testing began (${began}) this appeared WITHOUT the tag:`)
     for (const [collection, ids] of rows) {
       say(`- ${LABELS[collection]}: ${ids.length} (id: ${ids.join(', ')})`)
     }
-    say('Check them in the panel. If they are all tests, run again with `clean-all`.')
-  } else {
-    for (const [collection, ids] of rows) {
-      for (const id of ids) {
-        if (collection === 'bookings') {
-          await payload.delete({ collection, id, overrideAccess: true, context: QUIET })
-        } else {
-          await payload.delete({ collection, id, overrideAccess: true })
-        }
-      }
-      say(`- removed ${LABELS[collection]}: ${ids.length} (id: ${ids.join(', ')})`)
-    }
-  }
-  if (all) {
-    await payload.kv.delete(sinceKey)
-    say('Testing window closed — the next seed starts a new one.')
+    say('Check each in the panel and delete the tests by hand, then run `clean` again.')
   }
 }
 

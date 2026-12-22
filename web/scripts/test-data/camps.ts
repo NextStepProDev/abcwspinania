@@ -3,7 +3,6 @@
  *
  *   TEST_INBOX=you@gmail.com npm run seed:test:camps                # fresh test data
  *   TEST_INBOX=you@gmail.com npm run seed:test:camps -- clean       # remove it only
- *   TEST_INBOX=you@gmail.com npm run seed:test:camps -- clean-all   # … and what testers added by hand
  *
  * The same options and the same password as the course data (`courses.ts`,
  * shared parts in `common.ts`), its own tag `+abctestoboz-`, its own test
@@ -63,7 +62,7 @@ const PRICE = 2500
 const address = addressWith(TAG)
 const shown = shownWith(TAG)
 
-async function clean(all: boolean) {
+async function clean() {
   const testSessions = (await findAll('sessions', { note: { equals: SESSION_NOTE } })).map((row) =>
     Number(row.id),
   )
@@ -103,10 +102,10 @@ async function clean(all: boolean) {
   say(
     `Removed camp test data: everything with \`${TAG}\` in the address, and the test turnusy (${testSessions.length}).`,
   )
-  await reportLeftovers(SINCE_KEY, extra, all)
+  await reportLeftovers(SINCE_KEY, extra)
 }
 
-await clean(command === 'clean-all')
+await clean()
 if (command !== 'seed') finish()
 
 await openWindow(SINCE_KEY)

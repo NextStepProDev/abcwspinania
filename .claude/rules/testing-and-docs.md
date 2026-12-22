@@ -64,8 +64,8 @@ feature — change its steps in the same commit.**
 - **In production (since 13.10.2026) — only the "Test data" workflow**
   (`test-data.yml`, confirmation with the word `test-data`; the choice of data
   `courses` or `camps` — since 25.10.2026, courses by default, so the old way
-  from `testy-reczne.html` works unchanged; actions `seed`, `clean`,
-  `clean-all`), through the same tunnel as Migrate. The repository is PUBLIC, so
+  from `testy-reczne.html` works unchanged; actions `seed` and
+  `clean`), through the same tunnel as Migrate. The repository is PUBLIC, so
   the logs are too: the inbox and the account password are the secrets
   `TEST_INBOX` and `TEST_PASSWORD`, and the script does not print an address, a
   token or a person's data — ids only. **It does not create a panel account in
@@ -79,8 +79,9 @@ feature — change its steps in the same commit.**
   phone booking on a real date) can be told from real data only by TIME. The
   first load records the start of the round in `payload.kv` (`seed-test:since`,
   it stays through later loads and `clean`); `clean` lists the ids of untagged
-  things from that period, `clean-all` deletes them and closes the period. No
-  blind deleting — a real message may arrive in production in that time.
+  things from that period, to be checked and deleted by hand in the panel; with
+  nothing left the period closes. No blind deleting — a real message may arrive in
+  production in that time (`clean-all`, which did it, was removed 23.12.2026).
 - The seed sends nothing (`payload.sendEmail` swapped); emails go only from the
   tester's clicks. The account for registering from scratch (`+abctest-nowy`)
   is deliberately not created.
