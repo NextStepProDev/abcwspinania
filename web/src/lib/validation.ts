@@ -167,8 +167,9 @@ export function checkName(raw: string, empty = 'To pole jest wymagane.'): string
   return undefined
 }
 
-const LINK_IN_NAME =
-  /www\.|\.(com|pl|eu|net|org|info|xyz|ru|io|top|site|click|online|shop|de|cz|sk|biz|co)\b/i
+// Any dot followed by two letters, so no list of domain endings has to be
+// complete ("bank.fr" passed one). "J.R." and "St. John" stay names.
+const LINK_IN_NAME = /\.\p{L}{2}/u
 
 export function checkEmail(raw: string): string | undefined {
   const email = raw.trim()
