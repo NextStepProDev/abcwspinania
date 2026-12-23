@@ -4,7 +4,9 @@ import { adminOrSelf, isAdmin } from '../lib/access'
 import { LANGUAGE_OPTIONS_FOR_PAYLOAD, type EmailLanguage } from '../lib/email/language'
 import { tokenLink } from '../lib/email/links'
 import { resetPasswordEmail, verifyAccountEmail } from '../lib/email/templates'
+import { minimumOnReset } from '../lib/passwordRule'
 import { eraseHandler, erasureSummaryHandler, personDataHandler } from '../lib/personErasure'
+import { PASSWORD_MIN } from '../lib/validation'
 
 /**
  * Participant accounts — people who sign up for courses and camps.
@@ -110,6 +112,8 @@ export const Customers: CollectionConfig = {
     update: isAdmin,
     delete: isAdmin,
   },
+  // The site's form checks this itself; the hook covers any other way in.
+  hooks: { beforeOperation: [minimumOnReset('customers', PASSWORD_MIN)] },
   defaultSort: '-createdAt',
   fields: [
     {

@@ -13,6 +13,7 @@ import {
   BOOKING_RETENTION_YEARS,
   CAMP_HEALTH_RETENTION_MONTHS,
   MESSAGE_RETENTION_MONTHS,
+  DELIVERY_RECORD_MONTHS,
   PENDING_NEWSLETTER_DAYS,
   UNVERIFIED_ACCOUNT_DAYS,
 } from '@/lib/expiry'
@@ -126,6 +127,10 @@ export default function PrivacyPolicyEnglishPage() {
                 <strong>Messages to people booked on a course or camp</strong> — if you have a
                 booking (or signed a child up), we may write to you about it (a meeting time, what
                 to pack, a change of plan). This is part of running it, not marketing.
+              </li>
+              <li>
+                <strong>The list of addresses we sent a message or the newsletter to</strong> —{' '}
+                {DELIVERY_RECORD_MONTHS} months from sending, then deleted automatically.
               </li>
               <li>
                 <strong>Server logs</strong> — on every visit the server records technical data: IP

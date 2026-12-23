@@ -153,7 +153,11 @@ role will not turn a participant into an administrator. Cost: rule 28.
   `_verificationToken` field rejects every update. Accepted knowingly: sending
   works on the address alone, without a password. The link goes only to the
   address owner's inbox, so the only effect is invalidating their older link;
-  flooding with emails is cut by the nginx limit.
+  flooding with emails is cut by the nginx limit, one email of a kind a minute per
+  account and 100 a day in all (`mayEmail`, `lib/accountEmails.ts`, 23.12.2026);
+  Payload's REST `forgot-password` / `reset-password` for participants, which
+  would skip it, are 404 in nginx. A minimum password length has to hold on the
+  emailed reset link too: `lib/passwordRule.ts`.
 - **We send account emails OURSELVES** (`lib/accountEmails.ts`), Payload only
   gives the token (`disableVerificationEmail`, `disableEmail`). Its sending goes
   without a text version, and the first real confirmation email landed in spam

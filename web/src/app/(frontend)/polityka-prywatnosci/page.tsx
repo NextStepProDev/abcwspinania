@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Container } from '@/components/Ui'
 import {
   UNVERIFIED_ACCOUNT_DAYS,
+  DELIVERY_RECORD_MONTHS,
   PENDING_NEWSLETTER_DAYS,
   BOOKING_RETENTION_YEARS,
   CAMP_HEALTH_RETENTION_MONTHS,
@@ -128,6 +129,10 @@ export default function PrivacyPolicyPage() {
                 <strong>Wiadomości do zapisanych na kurs lub obóz</strong> — jeśli masz zapis (albo
                 zapisałeś dziecko), możemy napisać do Ciebie w jego sprawie (np. godzina zbiórki, co
                 spakować, zmiana planu). To część organizacji, nie marketing.
+              </li>
+              <li>
+                <strong>Lista adresów, na które wysłaliśmy wiadomość lub newsletter</strong> —{' '}
+                {DELIVERY_RECORD_MONTHS} miesięcy od wysłania, potem usuwamy ją automatycznie.
               </li>
               <li>
                 <strong>Dzienniki serwera</strong> — przy każdej wizycie serwer zapisuje techniczne

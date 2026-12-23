@@ -10,6 +10,7 @@ import {
   verifyAccountEmail,
   type Email,
 } from '@/lib/email/templates'
+import { takeToken, type Bucket } from '@/lib/rateLimit'
 import type { Customer } from '@/payload-types'
 
 /**
@@ -27,6 +28,37 @@ import type { Customer } from '@/payload-types'
  * REST endpoints; the site does not use them.
  */
 
+/**
+ * Two brakes on these emails, on top of the limits per visitor (audit,
+ * 23.12.2026): they go to whatever address was typed, so someone changing
+ * their own address could fill a stranger's inbox and spend Brevo's daily 300,
+ * which booking emails share.
+ *
+ *  - one email of a kind a minute per account. The link sent a moment ago
+ *    keeps working: a new token would kill it;
+ *  - 100 a day for all of them together. Booking emails are not counted.
+ *
+ * Refused = nothing is sent and the page says what it always says. In process
+ * memory, on `globalThis`, for the reason given in `lib/actionLimit.ts`.
+ */
+const PAUSE = { capacity: 1, perMinute: 1 }
+const DAILY = { capacity: 100, perMinute: 100 / 1440 }
+
+const store = globalThis as typeof globalThis & {
+  __accountMailPause?: Map<string, Bucket>
+  __accountMailDaily?: Map<string, Bucket>
+}
+
+function mayEmail(payload: Payload, kind: string, id: Customer['id']): boolean {
+  store.__accountMailPause ??= new Map()
+  store.__accountMailDaily ??= new Map()
+  const now = Date.now()
+  if (!takeToken(store.__accountMailPause, `${kind}:${id}`, PAUSE, now)) return false
+  if (takeToken(store.__accountMailDaily, 'all', DAILY, now)) return true
+  payload.logger.warn(`Account email (${kind}) not sent: the daily cap is used up`)
+  return false
+}
+
 async function send(payload: Payload, to: string, email: Email) {
   await payload.sendEmail({ to, subject: email.subject, html: email.html, text: email.text })
 }
@@ -42,6 +74,7 @@ async function send(payload: Payload, to: string, email: Email) {
  * stop working — only the newest email confirms.
  */
 export async function sendVerificationLink(payload: Payload, customer: Customer): Promise<void> {
+  if (!mayEmail(payload, 'verify', customer.id)) return
   const token = crypto.randomBytes(20).toString('hex')
   await payload.db.updateOne({
     collection: 'customers',
@@ -64,12 +97,6 @@ export async function sendVerificationLink(payload: Payload, customer: Customer)
  * an account — Payload returns no token, and nothing is sent or said.
  */
 export async function sendPasswordLink(payload: Payload, email: string): Promise<void> {
-  const token = await payload.forgotPassword({
-    collection: 'customers',
-    data: { email },
-    disableEmail: true,
-  })
-  if (!token) return
   const { docs } = await payload.find({
     collection: 'customers',
     where: { email: { equals: email } },
@@ -78,7 +105,13 @@ export async function sendPasswordLink(payload: Payload, email: string): Promise
     overrideAccess: true,
   })
   const customer = docs[0]
-  if (!customer) return
+  if (!customer || !mayEmail(payload, 'reset', customer.id)) return
+  const token = await payload.forgotPassword({
+    collection: 'customers',
+    data: { email },
+    disableEmail: true,
+  })
+  if (!token) return
   await send(
     payload,
     customer.email,
@@ -103,6 +136,7 @@ export async function sendAccountExistsEmail(
   customer: Customer,
   reason: 'register' | 'resend' = 'register',
 ): Promise<void> {
+  if (!mayEmail(payload, 'exists', customer.id)) return
   const token = await payload.forgotPassword({
     collection: 'customers',
     data: { email: customer.email },

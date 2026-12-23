@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 
-import { resendVerification } from '@/app/(frontend)/konto/actions'
+import { requestPasswordReset, resendVerification } from '@/app/(frontend)/konto/actions'
 
 import {
   cleanup,
@@ -362,4 +362,58 @@ test('"Twoje dane": the account and its upcoming bookings change; cancelled and 
   ).spotsLeft
   assert.equal(spotsAfter, spotsBefore)
   assert.equal(outbox.length, 0, 'nobody is emailed')
+})
+
+const formOf = (fields: Record<string, string>) => {
+  const form = new FormData()
+  for (const [name, value] of Object.entries(fields)) form.set(name, value)
+  return form
+}
+const mailsTo = (address: string) => outbox.filter((m) => m.to === address).length
+
+test('account emails: a second request within a minute sends nothing and says the same', async () => {
+  const late = await unconfirmedAccount('pause-verify', new Date(Date.now() - 120_000))
+  const first = await resendVerification({ status: 'idle' }, formOf({ email: late.address }))
+  const second = await resendVerification({ status: 'idle' }, formOf({ email: late.address }))
+  assert.equal(mailsTo(late.address), 1, 'the confirmation link went out twice')
+  assert.deepEqual(second, first, 'the answer tells the two apart')
+
+  const reset = await makeCustomer('pause-reset')
+  await requestPasswordReset({ status: 'idle' }, formOf({ email: reset.email }))
+  const token = async () =>
+    (
+      (await payload.db.findOne({
+        collection: 'customers',
+        where: { email: { equals: reset.email } },
+      })) as { resetPasswordToken?: string } | null
+    )?.resetPasswordToken
+  const issued = await token()
+  await requestPasswordReset({ status: 'idle' }, formOf({ email: reset.email }))
+  assert.equal(mailsTo(reset.email), 1, 'the reset link went out twice')
+  assert.ok(issued)
+  assert.equal(await token(), issued, 'the link already sent stopped working')
+})
+
+test('the emailed reset link holds the minimum password length: 12 in the panel, 10 for a participant', async () => {
+  const admin = await makeAdmin()
+  const customer = await makeCustomer('reset-short')
+  for (const [collection, address, min] of [
+    ['users', admin.email, 12],
+    ['customers', customer.email, 10],
+  ] as const) {
+    const reset = async (password: string) => {
+      const token = await payload.forgotPassword({
+        collection,
+        data: { email: address },
+        disableEmail: true,
+      })
+      return payload.resetPassword({
+        collection,
+        data: { token: token!, password },
+        overrideAccess: true,
+      })
+    }
+    await assert.rejects(reset('x'.repeat(min - 1)), /password/, `${collection}: too short passed`)
+    assert.ok((await reset('x'.repeat(min))).user, `${collection}: long enough refused`)
+  }
 })
