@@ -575,9 +575,11 @@ actually exposed.
 
 Files with the header "GENERATED AUTOMATICALLY BY PAYLOAD" come straight from
 the `templates/blank` template in version **v3.92.1** (the same as in v3.90.1
-and v3.92.0, checked 01.11.2026). One deliberate change: `layout.tsx` imports
+and v3.92.0, checked 01.11.2026). Two deliberate changes: `layout.tsx` imports
 `./custom.css` instead of `./custom.scss`, because we are not adding a SCSS
-pipeline for one empty stylesheet.
+pipeline for one empty stylesheet; and in `api/[...slug]/route.ts` every method
+is wrapped in `gated()` (rule 35) — ⚠️ pasting the template back opens the whole
+API; `access.int.ts` catches it.
 
 ### ⚠️ `withPayload` headers — `Critical-CH` only in the panel
 
@@ -648,8 +650,10 @@ silently stop recognising it.
     stay with visitors for a month, untouchable even by a refresh. For files in
     `public/` it still holds: you replace a photo → change the file name.
 14. **`upload.limits.fileSize` must match `client_max_body_size` in nginx**
-    (25 MB). A mismatch gives a 413 from nginx before the request reaches the
-    application — and an error not visible in its logs.
+    (25 MB, in the block "Uploading files" for the collections with files; 2 MB
+    for every other address since 26.12.2026). A mismatch gives a 413 from nginx
+    before the request reaches the application — and an error not visible in its
+    logs.
 15. **The uploads directory is computed from `process.cwd()`, not from the
     location of `payload.config.ts`.** In the standalone image the compiled
     code lives elsewhere than the sources, so a path computed from the sources
@@ -717,10 +721,14 @@ silently stop recognising it.
     fields are always irrelevant. The accepted cost: a photo needed both as a
     course cover and in the gallery is uploaded twice.
 
-23. **⚠️ A collection with an upload requires TWO entries outside the
-    collection itself:** in `images.localPatterns` (`next.config.ts`) **and**
-    as a `location` block in `deploy/nginx.conf`. The first is responsible for
-    rendering, the second for the browser cache. Without the `localPatterns`
+23. **⚠️ A collection with an upload requires FOUR entries outside the
+    collection itself:** in `images.localPatterns` (`next.config.ts`), as a
+    `location` block in `deploy/nginx.conf`, in `PUBLIC_FILES`
+    (`src/lib/apiGate.ts`, rule 35) and in the "Uploading files" block of
+    `nginx.conf` (a school-only one: only the last). The first is responsible
+    for rendering, the second for the browser cache, the third for visitors
+    getting the photo at all, the fourth for files over 2 MB; `apiGate.test.ts`
+    compares the first, the third and the fourth. Without the `localPatterns`
     entry Payload serves the files under `/api/<slug>/file/**`, and
     `next/image` with an address outside that list **throws an exception** —
     the subpage returns 500, not an empty spot instead of the image. Measured
@@ -730,7 +738,7 @@ silently stop recognising it.
     block breaks nothing visibly — the files simply drop out of the long cache
     and go through `location /`, which with fifty photos on a page shows in the
     loading time, not in the logs. **You add a collection with files — add it
-    in both places right away.**
+    in all the places right away.**
 
     Copy the new block from the Media block, not from `location /` — it must
     have `proxy_hide_header Cache-Control` and the repeated security headers,
@@ -849,7 +857,9 @@ silently stop recognising it.
 
     The rules apply **only to the API**. The site reads through the Local API,
     which skips the rules, so what is visible on the site is decided by
-    `lib/content.ts`.
+    `lib/content.ts`. Since 26.12.2026 only the school gets through to the API
+    at all (rule 35); these rules stay as the second layer, tested through the
+    Local API as a participant (`access.int.ts`).
 
 29. **The site shows only PUBLISHED courses, camps and posts** — the
     `PUBLISHED` filter in `lib/content.ts`, on every query for these
@@ -924,6 +934,24 @@ silently stop recognising it.
     **You touch `deploy/nginx.conf` — `node deploy/nginx.test.mjs`** (a real
     nginx with a stand-in application; also the `nginx rules` workflow).
     `nginx -t` checks only the syntax: it had accepted all of the above.
+35. **⚠️ The REST API is closed by default** (since 26.12.2026). Without a panel
+    account only what is listed in `src/lib/apiGate.ts` gets through: the login
+    screen's own calls, `customers/me` and `customers/logout`, the newsletter's
+    one-click unsubscribe, the photos. The rest is 403 before Payload reads the
+    body, for a logged-in participant too. Until then the access rules were the
+    only layer, and they did not cover `POST /api/messages` (the contact form
+    without its limits, an email each), `payload-preferences` (any participant
+    could store data there), dates sorted by who is booked, `/api/og`.
+    - **Something new that the site calls under `/api` — add it to
+      `PUBLIC_CALLS`**, otherwise 403, locally too. Better still a server action
+      or the Local API, which the gate does not touch.
+    - `12.pdf`, `12abc` and the like answer 404 to the school as well: Payload
+      takes an id with `parseFloat` and opened record 12 (rule 34). Real
+      segments are letters, digits, "-" and "_".
+    - The gate says "Brak dostępu. Zaloguj się do panelu jeszcze raz.", Payload
+      says something else — in a report this tells which of the two refused.
+    - **After a Payload bump** click through the panel with the network tab open:
+      a new call from the login screen would be refused here.
 
 ---
 

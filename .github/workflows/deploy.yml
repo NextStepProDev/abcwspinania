@@ -339,23 +339,32 @@ jobs:
             }
 
             # The value is a space-separated list of accepted HTTP codes.
-            # /api/courses must return 200 even with an empty collection — public
-            # read access is declared in CODE (access.read in src/collections),
-            # so unlike the previous CMS there is no "403 until someone clicks
-            # the permissions" state.
+            # /api/messages must never answer a visitor — personal data, closed by
+            # the gate in front of the API and by the collection's own rule.
+            # /api/users/login gets an account that does not exist: 401 means the
+            # database was asked and answered, 500 that it is down. Nothing else
+            # here shows that — the pages and /admin say 200 without a database
+            # (checked 26.12.2026). All codes are the same in versions older than
+            # the gate, so going back to one stays green.
             declare -A CHECKS=(
               ["${BASE_URL}/"]=200
               ["${BASE_URL}/robots.txt"]=200
               ["${BASE_URL}/sitemap.xml"]=200
-              ["${BASE_URL}/api/courses"]=200
+              ["${BASE_URL}/api/messages"]=403
+              ["${BASE_URL}/api/users/login"]=401
               ["${BASE_URL}/admin"]="200 302"
             )
             FAILED=0
             for url in "${!CHECKS[@]}"; do
               WANT="${CHECKS[$url]}"
               CODE="000"
+              DATA=()
+              case "$url" in
+                */api/users/login)
+                  DATA=(-H 'Content-Type: application/json' -d '{"email":"smoke-test@example.invalid","password":"not-a-password"}') ;;
+              esac
               for attempt in 1 2 3; do
-                CODE=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "$url" || echo "000")
+                CODE=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "${DATA[@]}" "$url" || echo "000")
                 case " $WANT " in *" $CODE "*) break;; esac
                 echo "  ${url} -> HTTP ${CODE} (attempt ${attempt}/3), retrying in 5 s..."
                 sleep 5

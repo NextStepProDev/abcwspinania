@@ -132,7 +132,8 @@ collection, logic in `lib/bookings.ts` (pure functions) and
   query in site code has `joins: false` (`lib/content.ts`, "Moje konto",
   `bookingEffects`). Checked 03.10.2026: a date's REST does not show bookings to
   an anonymous user or to another participant, the page code does not contain
-  them.
+  them. They could still be SORTED and filtered by (`?sort=bookings.email`) by a
+  logged-in participant, until REST was closed on 26.12.2026 (CLAUDE.md, rule 35).
 - The nginx `account_forms` limit also covers POST to `/kursy/*/zapis` and
   `/obozy/*/zapis`.
 
