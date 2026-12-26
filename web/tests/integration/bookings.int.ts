@@ -18,6 +18,7 @@ import {
   payload,
   removeWhere,
   test,
+  within,
 } from './harness'
 
 /**
@@ -55,6 +56,25 @@ test('five people at once for the last place: one gets it, four the waiting list
   })
   assert.equal(after.spotsLeft, 0)
   assert.equal(after.status, 'waitlist')
+})
+
+test('more people at once than there are database connections: everyone gets an answer', async () => {
+  // The pool has 10 connections and a booking holds one for its whole
+  // transaction. Anything inside it that asks for a SECOND one waits for the
+  // others, and they wait for it: with ten sign-ups in the same moment the
+  // whole site stood still until a restart (audit, 26.12.2026).
+  const course = await makeCourse()
+  const session = await makeSession(course.id, { capacity: 12 })
+  const people = Array.from({ length: 12 }, (_, i) => `crowd-${i}`)
+  const results = await within(
+    30_000,
+    'twelve bookings at once',
+    Promise.all(people.map((n) => createBooking(payload, input(session.id, course.id, n)))),
+  )
+  assert.deepEqual(
+    results.map((r) => (r.kind === 'created' ? r.status : r.kind)),
+    people.map(() => 'new'),
+  )
 })
 
 test('a double click books once', async () => {

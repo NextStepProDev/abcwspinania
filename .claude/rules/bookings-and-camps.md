@@ -68,6 +68,9 @@ collection, logic in `lib/bookings.ts` (pure functions) and
   the waiting list; five clicks — one booking. A second lock (on the address)
   protects account creation when the same person books two dates at once.
   **Do not move place counting or the booking out of this transaction.**
+  Everything inside it passes `req`, hooks included (CLAUDE.md, rule 33):
+  measured 26.12.2026, twelve bookings at once got no answer at all, now all
+  twelve in under two seconds.
 - **A second booking by the same person for the same date** answers "przyjęte"
   without a new entry — a different answer would reveal who booked. For the
   same reason with "załóż mi konto" the message is one, whether the account was

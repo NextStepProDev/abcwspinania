@@ -1,0 +1,36 @@
+name: nginx rules
+
+# deploy/nginx.conf in a real nginx (the image from docker-compose.prod.yml),
+# with a stand-in application behind it: which address gets which limit, cache
+# header or refusal. `nginx -t` in the deploy only checks the syntax, and the
+# holes found on 26.12.2026 were all in a file it accepted.
+#
+# A workflow of its own, not a job in ci.yml: a change to nginx alone builds no
+# image and bumps no VERSION (the `paths` list there).
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/nginx.conf
+      - deploy/nginx.test.mjs
+      - deploy/docker-compose.prod.yml
+      - .github/workflows/nginx.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - deploy/nginx.conf
+      - deploy/nginx.test.mjs
+      - deploy/docker-compose.prod.yml
+      - .github/workflows/nginx.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Node from the runner's image: the test uses nothing but Node itself.
+      - run: node deploy/nginx.test.mjs
