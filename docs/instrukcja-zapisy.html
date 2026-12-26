@@ -256,6 +256,8 @@
     <li>Kursant dostaje maila <span class="subj">„Przyjęliśmy zgłoszenie: [kurs]”</span> (albo <span class="subj">„Lista rezerwowa: [kurs]”</span>) z kursem, terminem i miejscem. Bez kwot — mail mówi, że szczegóły płatności prześlesz osobno.</li>
     <li>Na skrzynkę kursową przychodzi <span class="subj">„Nowy zapis: [osoba] — [kurs]”</span> (albo <span class="subj">„Lista rezerwowa: …”</span>) z danymi, telefonem, uwagami i informacją, czy osoba ma konto. Odpowiedź na ten mail trafi wprost do kursanta.</li>
   </ol>
+  <div class="box do"><strong>Dużo zapisów z jednego miejsca.</strong>
+  Z jednego łącza internetowego strona przyjmie najwyżej <b>12 miejsc naraz</b>, a potem jedno co dwie godziny (każde dziecko na obóz liczy się osobno). To ochrona przed kimś, kto dla żartu albo ze złośliwości zapełniłby Ci terminy wymyślonymi osobami. Następna osoba z tego łącza zobaczy prośbę o telefon do szkoły — gdy zadzwoni większa grupa, np. klasa z jednej szkoły, wpisz ją ręcznie (rozdział 9). Zapisów dodawanych w panelu limit nie dotyczy.</div>
   <div class="box do"><strong>Ten sam zapis dwa razy.</strong>
   Gdy ktoś wyśle formularz drugi raz na <b>ten sam termin</b> z <b>tym samym adresem e-mail</b> (np. nie był pewien, czy poszło), strona odpowiada „przyjęte”, ale drugi zapis nie powstaje i nie idzie żaden mail. Zapis z rezygnacją się nie liczy — po rezygnacji można zapisać się na nowo. Jedyny wyjątek: jeśli przy drugim razie zaznaczy „Załóż mi konto”, a konta jeszcze nie ma — konto powstaje i przychodzi tylko mail z linkiem do hasła.</div>
   <div class="box do"><strong>Zapisy bez konta nie przepadają.</strong>
@@ -418,6 +420,7 @@
     <li>Jeśli zaznaczył „Załóż mi konto” i nie miał konta — osobny mail <span class="subj">„Ustaw hasło do konta”</span>.</li>
     <li>Na skrzynkę obozową przychodzi <span class="subj">„Nowy zapis na obóz: [dzieci] — [obóz]”</span> (albo <span class="subj">„Lista rezerwowa: …”</span>) z dziećmi (rezerwowe z dopiskiem „LISTA REZERWOWA”), danymi rodzica, telefonem i uwagami. Przycisk w mailu otwiera listę zapisów tego turnusu. Odpowiedź trafi do rodzica.</li>
   </ol>
+  <p>Tak jak przy kursach, z jednego łącza internetowego strona przyjmie najwyżej 12 miejsc naraz (rozdział 5).</p>
   <div class="box do"><strong>Kiedy zapis jest „ten sam”.</strong>
   Strona uznaje dziecko za już zapisane, gdy zgadzają się trzy rzeczy: <b>ten sam turnus</b>, <b>ten sam adres e-mail rodzica</b> i <b>to samo imię i nazwisko dziecka</b> (wielkość liter i dodatkowe spacje nie mają znaczenia). Wtedy nowy zapis nie powstaje i nie idzie żaden mail, a strona odpowiada tak samo jak za pierwszym razem. <b>Zapis ze statusem „rezygnacja” się nie liczy:</b> jeśli rodzic zrezygnował, a potem zapisze dziecko jeszcze raz na ten sam turnus, powstanie nowy zapis, a stary z rezygnacją zostanie obok. Jeśli w ponownym zgłoszeniu jest też nowe dziecko — powstaje tylko jego zapis, a maile mówią tylko o nim.<br>
   Skutki: literówka w imieniu dziecka („Zosia” i „Zośka”) albo inny adres rodzica dają drugi zapis — zobaczysz dwa wpisy i jeden usuniesz.</div>
@@ -445,7 +448,7 @@
   <table>
     <thead><tr><th style="width:42mm">Kiedy</th><th>Rodzic</th><th>Skrzynka obozowa</th></tr></thead>
     <tr><td><b>Pierwsze wysłanie</b></td><td><span class="subj">„Formularz przyjęty, dane do przelewu — [dzieci]”</span> z umową PDF w załączniku (rozdział 14)</td><td><span class="subj">„Formularz rejestracyjny: [dzieci] — [obóz]”</span></td></tr>
-    <tr><td><b>Każda poprawka</b></td><td class="none">nic — drugi raz danych do przelewu nie dostaje, termin zaliczki się nie przesuwa</td><td><span class="subj">„Formularz poprawiony: [dzieci] — [obóz]”</span></td></tr>
+    <tr><td><b>Każda poprawka</b></td><td class="none">nic — drugi raz danych do przelewu nie dostaje, termin zaliczki się nie przesuwa</td><td><span class="subj">„Formularz poprawiony: [dzieci] — [obóz]”</span> — najwyżej kilka na dobę z jednego formularza; dalsze poprawki zapisują się bez maila</td></tr>
   </table>
   <div class="box campbox"><strong>Danych o zdrowiu nie ma w żadnym mailu</strong> — ani do rodzica, ani do Ciebie. Są tylko w panelu: w zapisie dziecka po prawej, w ramce „Formularz rejestracyjny”, link <span class="ui">zobacz dane (PESEL, zdrowie)</span>, i w Excelu turnusu (rozdział 22).</div>
   <h3>Przypomnienie i link z panelu</h3>
@@ -677,7 +680,7 @@
   <figure><img src="instrukcja-zapisy/wysylka-wyslana.jpg" alt=""><figcaption>Wysyłka po wysłaniu — postęp i tabela odbiorców.</figcaption></figure>
   <ul>
     <li><b>Lista odbiorców ustala się w chwili kliknięcia „Wyślij”</b>: ktoś, kto zapisze się minutę później, tej wiadomości nie dostanie. Ktoś, kto w tym czasie wypisze się z newslettera — też nie.</li>
-    <li><b>Gdy skończy się dzienny limit maili</b>, wysyłka sama się wstrzyma i spróbuje znowu za godzinę, aż wyjdzie. Gdy zawiedzie połączenie — strona próbuje jeszcze kilka razy co 10 minut. Zły adres odbiorcy to błąd tylko tego wiersza.</li>
+    <li><b>Gdy skończy się dzienny limit maili</b>, wysyłka sama się wstrzyma i spróbuje znowu za godzinę, aż wyjdzie. <b>Newsletter wychodzi najwyżej do 150 osób na dobę</b>, żeby starczyło na maile o zapisach. Gdy adresów jest więcej, panel napisze przed wysłaniem, ile dni to potrwa, a potem — kiedy pójdzie dalszy ciąg. Nic nie klikasz. Wysyłek do zapisanych na kurs albo obóz to nie dotyczy. Gdy zawiedzie połączenie — strona próbuje jeszcze kilka razy co 10 minut. Zły adres odbiorcy to błąd tylko tego wiersza.</li>
   </ul>
   <h3>Podobna wiadomość jeszcze raz — „Zduplikuj”</h3>
   <p>Wysłanej wiadomości nie da się już zmienić — zostaje taka, jaką ludzie dostali. Żeby wysłać podobną, otwórz menu <span class="ui">⋮</span> (obok „Zapisz”) i wybierz <span class="ui">Zduplikuj</span> — powstanie kopia do edycji, z wyzerowanymi licznikami.</p>
@@ -692,6 +695,7 @@
     <li>Ten sam adres wpisany ponownie w ciągu 10 minut — drugi mail nie idzie. Później — idzie ten sam link jeszcze raz.</li>
     <li>Adres już zapisany (potwierdzony) — nic się nie dzieje, mail nie idzie. Strona za każdym razem odpowiada tak samo, żeby nikt nie sprawdził, czy cudzy adres jest na liście.</li>
     <li>Adres wypisany wcześniej, który zapisze się znowu — musi potwierdzić od nowa.</li>
+    <li>Strona wyśle najwyżej 40 takich maili na dobę. Potem prosi, żeby spróbować jutro — to ochrona przed botami.</li>
     <li>Zapis ze stopki strony ma zawsze język polski. Angielski możesz ustawić ręcznie w panelu, w adresie.</li>
   </ul>
   <p>Adresy są w zakładce <span class="ui">Newsletter</span> (grupa „Kontakt”):</p>
@@ -748,6 +752,7 @@
 <section>
   <h2>27. Wiadomości z formularza kontaktowego</h2>
   <p>Gdy ktoś napisze przez formularz na stronie <span class="ui">Kontakt</span>, na skrzynkę ogólną przychodzi <span class="subj">„Nowa wiadomość: [osoba] — [temat]”</span> z treścią, adresem, telefonem i przyciskiem <span class="ui">Otwórz w panelu</span>. Wystarczy na niego odpowiedzieć — odpowiedź trafi wprost do tej osoby. Osoba pisząca nie dostaje żadnego maila — widzi podziękowanie na stronie.</p>
+  <p>Takich maili przyjdzie najwyżej 40 na dobę. Gdyby ktoś zasypał formularz wiadomościami, dalsze zapiszą się tylko w panelu — żadna nie przepadnie.</p>
   <p>W formularzu osoba wybiera temat: <b>Kurs</b> (wtedy też który), <b>Obóz lub wyjazd</b> albo <b>Inna sprawa</b>. Ze strony kursu, obozu albo wyjazdu temat jest wybrany z góry.</p>
   <p>Wszystkie wiadomości są w zakładce <span class="ui">Wiadomości</span> (grupa „Kontakt”). Status — „nowa”, „w toku”, „załatwiona” — zmieniasz prosto z listy, jednym kliknięciem, bez pytania (nikt nie dostaje wtedy maila). Nowe liczy kafelek na pulpicie.</p>
   <figure><img src="instrukcja-zapisy/wiadomosci.jpg" alt=""><figcaption>Wiadomości — status zmienisz w kolumnie „Status”.</figcaption></figure>
@@ -792,6 +797,7 @@
     <li><b>Na górze każdego maila jest logo szkoły</b> i nazwa ABC Wspinania.</li>
     <li><b>Język:</b> maile idą po polsku. Po angielsku dostaje je tylko osoba, która przestawi język w Moim koncie (albo której przestawisz go w panelu — w koncie, w zapisie albo w adresie newslettera). Język przeglądarki nie ma znaczenia. Maile do Ciebie są zawsze po polsku.</li>
     <li><b>Limit: 300 maili dziennie</b> — razem wszystkie maile strony ze wszystkich trzech skrzynek (zapisy, potwierdzenia, przypomnienia, wysyłki). Gdyby się skończył: wysyłka z „Wysyłek” wstrzyma się i dokończy sama; maile do kursantów i rodziców o ich zapisach trafią do kafelka „Maile, które nie doszły”, żebyś wiedział, do kogo zadzwonić. Pozostałe (konto, newsletter, maile do Ciebie) nie wyjdą i nie zostawią śladu — nic się jednak nie traci: zapis jest w panelu, a osoba, której mail nie doszedł, może spróbować jeszcze raz następnego dnia.</li>
+    <li><b>100 z tych 300 maili strona trzyma dla zapisów</b> — na potwierdzenia, umowy i przypomnienia. Maile, które może wywołać każdy z ulicy (nowe hasło, zakładanie konta, newsletter, powiadomienia z formularza kontaktowego), mają własne dzienne limity, więc nikt nie zużyje Ci nimi wszystkiego. Naruszyć tę setkę może tylko Twoja własna duża wysyłka do zapisanych na kursy i obozy — ona nie czeka do jutra.</li>
     <li><b>Maile mogą czasem trafić do spamu</b>, zwłaszcza na początku. Jeśli ktoś mówi, że nic nie dostał — poproś, żeby zajrzał do folderu Spam (w Gmailu także do zakładki Oferty).</li>
     <li><b>Mail nie jest wysyłany „zamiast” zapisu, tylko po nim.</b> Jeśli wysyłka maila się nie uda, zapis, status, formularz czy wiadomość i tak są zapisane w panelu.</li>
   </ul>
@@ -880,6 +886,7 @@
     <tr><td>Zmiana danych, języka, logowanie, blokada konta</td><td>—</td><td class="none">nic</td></tr>
 
     <tr class="group"><td colspan="3">Inne</td></tr>
+    <tr><td>Na stronie przybyło dużo zapisów naraz: ponad 15 miejsc w godzinę albo ponad 30 w dobę (raz na dobę)</td><td>biuro</td><td>„Dużo zapisów naraz — sprawdź, czy są prawdziwe” z linkiem do listy. Po ogłoszeniu nowego terminu to normalne; wymyślone zapisy <b>usuń</b> — miejsca wrócą, nikt nie dostanie maila</td></tr>
     <tr><td>Wiadomość z formularza kontaktowego</td><td>biuro</td><td>„Nowa wiadomość: [osoba] — [temat]” (osoba pisząca — nic)</td></tr>
     <tr><td>Zmiana hasła albo adresu konta panelu</td><td>właściciel konta (przy adresie — stary i nowy adres)</td><td>„Zmieniono hasło / adres e-mail do panelu — ABC Wspinania”</td></tr>
     <tr><td>„Nie pamiętasz hasła?” w panelu</td><td>konto panelu</td><td>link do ustawienia nowego hasła panelu</td></tr>

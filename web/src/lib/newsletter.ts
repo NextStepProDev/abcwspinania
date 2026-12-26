@@ -6,6 +6,7 @@ import type { EmailLanguage } from '@/lib/email/language'
 import { publicUrl, tokenLink } from '@/lib/email/links'
 import { newsletterConfirmEmail } from '@/lib/email/templates'
 import { newsletterConsentForStorage } from '@/lib/consent'
+import { mailLeft, takeMail } from '@/lib/mailBudget'
 import type { Newsletter } from '@/payload-types'
 
 /**
@@ -87,20 +88,25 @@ async function sendConfirmation(
  *
  * The consent is stored at sign-up, as before; confirming proves the
  * address is the consenting person's.
+ *
+ * `full`: today's confirmation emails are used up (`lib/mailBudget.ts`).
+ * Asked BEFORE the address is looked up, so that on such a day everyone gets
+ * the same answer — otherwise only the subscribed ones would hear "done".
  */
 export async function subscribe(
   payload: Payload,
   email: string,
   lang: EmailLanguage,
-): Promise<void> {
+): Promise<'done' | 'full'> {
+  if (!(await mailLeft(payload, 'newsletter'))) return 'full'
   const existing = await findByEmail(payload, email)
-  if (existing?.status === 'subscribed') return
+  if (existing?.status === 'subscribed') return 'done'
 
   let id: number
   let token: string
   if (existing?.status === 'pending' && existing.token) {
     const sent = existing.confirmationSentAt ? Date.parse(existing.confirmationSentAt) : NaN
-    if (Date.now() - sent < CONFIRMATION_RESEND_MINUTES * 60_000) return
+    if (Date.now() - sent < CONFIRMATION_RESEND_MINUTES * 60_000) return 'done'
     id = existing.id
     token = existing.token
     await payload.update({
@@ -137,6 +143,7 @@ export async function subscribe(
   // Marked as sent only AFTER the email went out: a failed send (Brevo down)
   // shows the visitor an error, and their retry must not be swallowed by the
   // resend pause above.
+  if (!(await takeMail(payload, 'newsletter'))) return 'full'
   await sendConfirmation(payload, email, token, lang)
   await payload.update({
     collection: 'newsletter',
@@ -144,6 +151,7 @@ export async function subscribe(
     data: { confirmationSentAt: new Date().toISOString() },
     overrideAccess: true,
   })
+  return 'done'
 }
 
 export type ConfirmOutcome = 'confirmed' | 'invalid'

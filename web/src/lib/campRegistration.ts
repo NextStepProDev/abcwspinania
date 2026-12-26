@@ -50,7 +50,9 @@ import {
   expiredRegistrationsWhere,
   registrationReminderWhere,
 } from '@/lib/expiry'
+import { takeMail } from '@/lib/mailBudget'
 import { peselBirthDate } from '@/lib/pesel'
+import { takeToken, type Bucket } from '@/lib/rateLimit'
 import type { Booking, Camp, CampRegistration, Session } from '@/payload-types'
 
 /**
@@ -395,6 +397,23 @@ export async function buildContract(
 }
 
 /**
+ * Emails about corrections of one sign-up's form: five at once, then five a
+ * day, and all of them within the day's share (`lib/mailBudget.ts`). Beyond
+ * that the correction is saved and nobody is emailed — the panel shows the
+ * form as it is now. On `globalThis` for the reason given in `actionLimit.ts`.
+ */
+const CORRECTIONS = { capacity: 5, perMinute: 5 / 1440 }
+const corrections = globalThis as typeof globalThis & {
+  __formCorrections?: Map<string, Bucket>
+}
+
+async function mayReportCorrection(payload: Payload, bookingId: number): Promise<boolean> {
+  const buckets = (corrections.__formCorrections ??= new Map())
+  if (!takeToken(buckets, String(bookingId), CORRECTIONS, Date.now())) return false
+  return takeMail(payload, 'correction')
+}
+
+/**
  * The emails after a save: the parent on the first one — the payment
  * details for the whole sign-up, one transfer — and the school on every one.
  */
@@ -481,7 +500,9 @@ export async function sendRegistrationEmails(
         recordEmailIssue(payload, lead.id, 'Potwierdzenie formularza z danymi do przelewu', error),
       )
   }
-  if (mailbox) {
+  // A first form always says so; corrections only so many — the link works
+  // as often as its holder likes, and every save would be an email.
+  if (mailbox && (saved.first || (await mayReportCorrection(payload, lead.id)))) {
     await payload
       .sendEmail({
         from: campSender(),

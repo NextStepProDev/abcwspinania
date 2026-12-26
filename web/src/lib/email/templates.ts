@@ -984,6 +984,33 @@ export function placeFreedNotification(data: PlaceFreedData): Email {
   }
 }
 
+export interface BookingSurgeData {
+  lastHour: number
+  lastDay: number
+  adminUrl: string
+}
+
+/** To the school, once a day at most: far more bookings than usual. */
+export function bookingSurgeNotification(data: BookingSurgeData): Email {
+  return {
+    subject: 'Dużo zapisów naraz — sprawdź, czy są prawdziwe',
+    ...renderEmail({
+      lang: 'pl',
+      heading: 'Dużo zapisów naraz',
+      paragraphs: [
+        'Na stronie przybyło dużo więcej zapisów niż zwykle. Jeśli właśnie ruszył nowy termin, wszystko w porządku — nic nie musisz robić.',
+        'Jeśli nie, zajrzyj na listę. Zapisy od wymyślonych osób zajmują miejsca prawdziwym. Usuń je z listy: miejsca wrócą same i nikt nie dostanie maila (przy statusie „rezygnacja” strona wysłałaby go każdej z tych osób). Sama strona niczego nie blokuje ani nie kasuje.',
+      ],
+      details: [
+        ['W ostatniej godzinie', String(data.lastHour)],
+        ['W ostatniej dobie', String(data.lastDay)],
+      ],
+      action: { label: 'Otwórz listę zapisów', href: data.adminUrl },
+      note: 'Taki mail przychodzi najwyżej raz na dobę.',
+    }),
+  }
+}
+
 export interface PreCampDraftData {
   campTitle: string
   dates: string

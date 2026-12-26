@@ -7,6 +7,7 @@ import { campMailbox, campSender } from '@/lib/campPayment'
 import type { EmailLanguage } from '@/lib/email/language'
 import { tokenLink } from '@/lib/email/links'
 import { newAccountFromBookingEmail } from '@/lib/email/templates'
+import { ACCOUNT_MAIL_REFUSED, takeMail } from '@/lib/mailBudget'
 import type { Customer } from '@/payload-types'
 
 /**
@@ -29,11 +30,22 @@ export async function sendCampAccountEmails(
 ) {
   if (newAccount) {
     try {
-      const token = await payload.forgotPassword({
-        collection: 'customers',
-        data: { email: newAccount.email },
-        disableEmail: true,
-      })
+      const allowed = await takeMail(payload, 'account')
+      const token = allowed
+        ? await payload.forgotPassword({
+            collection: 'customers',
+            data: { email: newAccount.email },
+            disableEmail: true,
+          })
+        : null
+      if (!allowed) {
+        await recordEmailIssue(
+          payload,
+          bookingId,
+          'Link do ustawienia hasła (nowe konto)',
+          ACCOUNT_MAIL_REFUSED,
+        )
+      }
       if (token) {
         const email = newAccountFromBookingEmail(language, {
           firstName: newAccount.firstName,

@@ -62,6 +62,11 @@ Since 03.10.2026 (stage 5). The `Broadcasts` collection ("Wysyłki", group
   resume it by themselves; a rejected address — an error of that row only;
   network and 5xx — a retry in 10 min, up to 5 attempts. The free Brevo plan =
   300 emails a day including all other emails of the site.
+- **The newsletter sends at most 150 in any 24 hours** (`newsletterRoom()`,
+  since 26.12.2026), then sets `pausedUntil` to the moment the first of them is a
+  day old and goes on by itself; `lastError = 'newsletter daily share'` is how
+  the panel tells it from Brevo's own refusal. Broadcasts to people booked on
+  something have no such limit — "tomorrow is cancelled" cannot wait.
 - **"Wyślij" and "Wyślij próbnie" disabled with unsaved changes** (since
   12.10.2026, `BroadcastPanel`, `useFormModified`): the endpoints read the SAVED
   version, so an added and unsaved English version went out without it
@@ -223,3 +228,22 @@ API** (`src/lib/email/brevo.ts`), not through SMTP.
   `auth` collection, `verify` on `users`) would get the bare link again.
 - **Free plan limit: 300 emails a day.** With the newsletter, a paid plan is
   Krzysiek's decision.
+- **⚠️ Every email a stranger can cause asks `takeMail(payload, kind)` first**
+  (`lib/mailBudget.ts`, since 26.12.2026, audit). A script with changing
+  addresses could use up all 300 in minutes, and then no booking gets its
+  confirmation. Two ceilings, both in a rolling 24 hours: one per kind
+  (`MAIL_CEILINGS`), and 200 for all of them together with the broadcasts — so
+  100 are left for bookings, contracts and reminders, which never ask. Only a
+  large broadcast to people booked on something can eat into them: it is
+  counted, but not held back.
+  - Refused: the contact message and the form correction are saved without the
+    email; a booking's new account is noted in "Maile, które nie doszły"; the
+    newsletter form says "try tomorrow" — BEFORE looking the address up,
+    otherwise only subscribers would hear "done"; password and verification
+    pages answer as always (an answer about the limit would be about the
+    account).
+  - The counter is in memory: a deploy starts it anew. Accepted — the worst case
+    is one more share that day. Broadcasts are counted from the database.
+  - From a hook pass `req` (CLAUDE.md, rule 33).
+  - A paid plan: raise `SHARED_DAILY`, the ceilings and `NEWSLETTER_DAILY`
+    together (`mailBudget.test.ts` checks that 100 stay free of 300).

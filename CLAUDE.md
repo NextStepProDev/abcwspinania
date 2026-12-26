@@ -31,7 +31,7 @@ change, so a reference like "see 'Emails (Brevo)'" points to the file below.
 | `accounts-and-privacy.md` | Privacy policy and the data controller · Participant accounts · Panel accounts |
 | `bookings-and-camps.md` | Course bookings · Camp bookings · School panel — dashboard, quick status, export |
 | `broadcasts-and-emails.md` | Broadcasts and newsletter · Emails (Brevo) |
-| `server-and-deploy.md` | Memory budget · First-run checklist · Backups · Temporary domain and Cloudflare |
+| `server-and-deploy.md` | Memory budget · First-run checklist · Backups · Temporary domain and Cloudflare · Limits against floods |
 | `redirects.md` | Redirects from the old site (and the sitemap's `revalidate`) |
 | `testing-and-docs.md` | Manual tests · School guide · Integration tests |
 | `performance.md` | Performance profile — what limits the site, how to measure again |
@@ -722,7 +722,8 @@ silently stop recognising it.
     course cover and in the gallery is uploaded twice.
 
 23. **⚠️ A collection with an upload requires FOUR entries outside the
-    collection itself:** in `images.localPatterns` (`next.config.ts`), as a
+    collection itself:** in `images.localPatterns` (`next.config.ts`, with
+    `search: ''` — without it every `?x=1` is a new photo to compute), as a
     `location` block in `deploy/nginx.conf`, in `PUBLIC_FILES`
     (`src/lib/apiGate.ts`, rule 35) and in the "Uploading files" block of
     `nginx.conf` (a school-only one: only the last). The first is responsible
@@ -952,6 +953,13 @@ silently stop recognising it.
       says something else — in a report this tells which of the two refused.
     - **After a Payload bump** click through the panel with the network tab open:
       a new call from the login screen would be refused here.
+36. **⚠️ Whatever a stranger can start has a ceiling** (since 26.12.2026). A new
+    email anyone can cause asks `takeMail()` first (`lib/mailBudget.ts`: 100 of
+    Brevo's 300 a day stay for bookings); a new public form calls
+    `actionAllowed()`; anything stored per address or per request needs a limit
+    or an owner that deletes it — Next kept every made-up address on the disk
+    for ever (`web/page-cache.mjs`). Details: "Emails (Brevo)", "Course
+    bookings", "Limits against floods" in `.claude/rules/`.
 
 ---
 

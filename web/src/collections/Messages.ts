@@ -5,6 +5,7 @@ import { TOPICS_FOR_PAYLOAD } from '../lib/topics'
 import { LANGUAGE_OPTIONS_FOR_PAYLOAD } from '../lib/email/language'
 import { publicUrl } from '../lib/email/links'
 import { newMessageNotification } from '../lib/email/templates'
+import { takeMail } from '../lib/mailBudget'
 import { MESSAGE_STATUS_OPTIONS } from '../lib/messages'
 
 /**
@@ -56,6 +57,9 @@ export const Messages: CollectionConfig = {
           return doc
         }
         try {
+          // A flood of messages must not use up the day's emails. The message
+          // is in the panel either way.
+          if (!(await takeMail(req.payload, 'contact', req))) return doc
           let courseTitle: string | null = null
           if (doc.course) {
             const id = typeof doc.course === 'object' ? doc.course.id : doc.course

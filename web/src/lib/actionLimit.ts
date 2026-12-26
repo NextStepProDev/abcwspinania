@@ -42,17 +42,22 @@ const store = globalThis as typeof globalThis & { __actionBuckets?: Map<string, 
 export const TOO_MANY_ATTEMPTS =
   'Za dużo prób w krótkim czasie. Odczekaj minutę i spróbuj ponownie.'
 
-/** False when this visitor has used up the budget — answer with `TOO_MANY_ATTEMPTS`. */
-export async function actionAllowed(): Promise<boolean> {
+/** What this visitor's budgets are counted by; null: not counted (see above). */
+export async function visitorKey(): Promise<string | null> {
   // Outside a request — the integration tests call the actions in their own
   // process — `headers()` throws: no visitor, nothing to count.
   let ip: string | null
   try {
     ip = (await headers()).get('x-real-ip')
   } catch {
-    return true
+    return null
   }
-  const key = budgetKey(ip, process.env.NODE_ENV === 'production')
+  return budgetKey(ip, process.env.NODE_ENV === 'production')
+}
+
+/** False when this visitor has used up the budget — answer with `TOO_MANY_ATTEMPTS`. */
+export async function actionAllowed(): Promise<boolean> {
+  const key = await visitorKey()
   if (key === null) return true
   store.__actionBuckets ??= new Map()
   return takeToken(store.__actionBuckets, key, LIMIT, Date.now())

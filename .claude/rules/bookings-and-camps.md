@@ -136,6 +136,19 @@ collection, logic in `lib/bookings.ts` (pure functions) and
   logged-in participant, until REST was closed on 26.12.2026 (CLAUDE.md, rule 35).
 - The nginx `account_forms` limit also covers POST to `/kursy/*/zapis` and
   `/obozy/*/zapis`.
+- **12 places at once per visitor address, then one every two hours**
+  (`lib/bookingLimits.ts`, since 26.12.2026, audit; the owner chose limits over an "are you human" test). A
+  booking needs no account and no confirmed address, so at ten a minute a script
+  filled every course and camp in an evening. Counted in places (a camp form = up
+  to six children), all or none, and only those really booked: a double click, a
+  closed session or an error gives them back. The refusal carries the school's
+  phone — a class behind one address is real.
+- **An email to the school when many come at once** (`reportBookingSurge`): over
+  15 places in an hour or 30 in a day, once a day. It blocks nothing — a date
+  announced on Facebook looks the same. Fake bookings are to be DELETED, not
+  cancelled: "rezygnacja" emails every made-up address.
+- The contract PDF is built on every visit (`umowa/route.ts`): five at once per
+  sign-up, then one a minute.
 
 ---
 

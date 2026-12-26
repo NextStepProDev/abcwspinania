@@ -9,6 +9,7 @@ import './bookings.int'
 import './campBookings.int'
 import './campRegistration.int'
 import './broadcasts.int'
+import './limits.int'
 import { run } from './harness'
 
 await run()
