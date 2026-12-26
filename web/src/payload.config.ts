@@ -133,6 +133,18 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URI || '',
+      // Every wait has an end (since 26.12.2026). By default `pg` waits for a
+      // free connection FOREVER, so one query asking for a second connection
+      // inside a transaction hung the whole site until a restart, silently.
+      // With these the same mistake is an error in the log and one failed
+      // request. They also apply to `payload migrate`: a migration that waits
+      // 10 s for a table fails, and the old version keeps running.
+      // No `idle_in_transaction_session_timeout`: the broadcast queue holds
+      // its lock in an open, idle transaction on purpose (`processBroadcasts`).
+      max: 10,
+      connectionTimeoutMillis: 10_000,
+      lock_timeout: 10_000,
+      statement_timeout: 60_000,
     },
     // `push` synchronises the schema automatically — convenient locally, but in
     // production changes go through explicit migrations so that starting a

@@ -219,9 +219,13 @@ async function mailKindOf(payload: Payload, broadcast: Broadcast): Promise<MailK
  * `filterOptions`: Payload validates those with the request's own access, so
  * a save without a logged-in school account (the test data) was refused.
  */
-async function qualificationCard(payload: Payload): Promise<Uint8Array | null> {
+async function qualificationCard(
+  payload: Payload,
+  /** Inside a transaction: its request, so the read shares its connection. */
+  req?: Req,
+): Promise<Uint8Array | null> {
   const config = await payload
-    .findGlobal({ slug: 'camp-config', depth: 1, overrideAccess: true })
+    .findGlobal({ slug: 'camp-config', depth: 1, req, overrideAccess: true })
     .catch(() => null)
   const card = config?.qualificationCard
   if (!card || typeof card !== 'object' || card.mimeType !== 'application/pdf') return null
@@ -423,7 +427,7 @@ export const sendHandler: PayloadHandler = async (req) => {
         { status: 409 },
       )
     }
-    if (broadcast.attachQualificationCard && !(await qualificationCard(payload))) {
+    if (broadcast.attachQualificationCard && !(await qualificationCard(payload, txReq))) {
       await commitTransaction(txReq)
       return Response.json({ error: NO_CARD }, { status: 400 })
     }

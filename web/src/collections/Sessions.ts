@@ -119,6 +119,11 @@ export const Sessions: CollectionConfig = {
               ? `${fmt.format(from)}–${fmt.format(to)} ${to.getFullYear()}`
               : `${fmt.format(from)} ${from.getFullYear()}`
 
+            // `req` keeps both reads inside the save's own transaction. Without
+            // it each asks for a SECOND database connection while the save holds
+            // the first: ten bookings at once took all ten, every one waited for
+            // an eleventh, and the site stood still until a restart (measured
+            // 26.12.2026). `requestInHooks.test.ts` guards every such call.
             let name = ''
             try {
               if (data.course) {
@@ -126,6 +131,7 @@ export const Sessions: CollectionConfig = {
                   collection: 'courses',
                   id: data.course,
                   depth: 0,
+                  req,
                 })
                 name = d?.title ?? ''
               } else if (data.camp) {
@@ -133,6 +139,7 @@ export const Sessions: CollectionConfig = {
                   collection: 'camps',
                   id: data.camp,
                   depth: 0,
+                  req,
                 })
                 name = d?.title ?? ''
               }

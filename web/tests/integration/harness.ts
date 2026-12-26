@@ -106,6 +106,22 @@ export async function http(path: string, init: RequestInit & { token?: string } 
   return fetch(`${BASE_URL}${path}`, { ...rest, headers })
 }
 
+/**
+ * Fails instead of waiting forever. A test of "everyone at once" that hangs
+ * says nothing: the run just stands there until CI's time limit.
+ */
+export async function within<T>(ms: number, what: string, promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: no answer after ${ms} ms`)), ms)
+  })
+  try {
+    return await Promise.race([promise, limit])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 // --- fixtures -------------------------------------------------------------------
 
 let adminNumber = 0

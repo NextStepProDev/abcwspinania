@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 
-import { limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
+import { budgetKey, takeToken, type Bucket } from '@/lib/rateLimit'
 
 /**
  * A limit on the site's form actions that send email or check a secret,
@@ -23,8 +23,12 @@ import { limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
  * The address is `X-Real-IP`, which nginx sets from the real visitor address
  * (Cloudflare's included, `set_real_ip_from`) on every proxied request — the
  * application port is not published, so the header cannot come from anyone
- * else. Without the header (`npm run dev`) or outside a request (the
- * integration tests) there is no nginx in front and no limit, as before.
+ * else. ⚠️ That holds only as long as EVERY `location` in nginx sets it: the
+ * photo addresses did not until 26.12.2026, and a form's action posted there
+ * brought whatever address the sender had written in (`deploy/nginx.test.mjs`
+ * guards it now). In production a request without the header shares one
+ * budget with all such requests (`budgetKey`); locally (`npm run dev`) and
+ * outside a request (the integration tests) there is no limit.
  *
  * In process memory, on `globalThis`: Next bundles each page's actions
  * separately, so a module variable would give every page a budget of its
@@ -42,13 +46,14 @@ export const TOO_MANY_ATTEMPTS =
 export async function actionAllowed(): Promise<boolean> {
   // Outside a request — the integration tests call the actions in their own
   // process — `headers()` throws: no visitor, nothing to count.
-  let ip: string | undefined
+  let ip: string | null
   try {
-    ip = (await headers()).get('x-real-ip')?.trim()
+    ip = (await headers()).get('x-real-ip')
   } catch {
     return true
   }
-  if (!ip) return true
+  const key = budgetKey(ip, process.env.NODE_ENV === 'production')
+  if (key === null) return true
   store.__actionBuckets ??= new Map()
-  return takeToken(store.__actionBuckets, limitKey(ip), LIMIT, Date.now())
+  return takeToken(store.__actionBuckets, key, LIMIT, Date.now())
 }

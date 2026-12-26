@@ -74,6 +74,25 @@ export function limitKey(ip: string): string {
   return groups ? `${groups.slice(0, 4).join(':')}::/64` : ip
 }
 
+/** Requests whose address nginx did not pass on share one budget. */
+const UNKNOWN_ADDRESS = 'unknown address'
+
+/**
+ * What a request's budget is counted by — null: not counted.
+ *
+ * In production every request comes through nginx, which names the visitor.
+ * One that does not is a hole in the nginx rules, not a trusted caller: until
+ * 26.12.2026 it had no limit at all, and the photo addresses passed none on.
+ * Now such requests share one budget, so a hole costs the forms going through
+ * it, not Brevo's whole day. Without nginx (`npm run dev`) there is no address
+ * to expect and nothing to protect.
+ */
+export function budgetKey(ip: string | null | undefined, production: boolean): string | null {
+  const address = ip?.trim()
+  if (address) return limitKey(address)
+  return production ? UNKNOWN_ADDRESS : null
+}
+
 /** The eight 16-bit groups of an IPv6 address, or null when it does not parse. */
 function expandIPv6(ip: string): string[] | null {
   const [head, tail, ...rest] = ip.split('::')

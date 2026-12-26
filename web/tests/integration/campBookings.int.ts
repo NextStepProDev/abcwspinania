@@ -14,6 +14,7 @@ import {
   payload,
   removeWhere,
   test,
+  within,
 } from './harness'
 
 /**
@@ -103,6 +104,27 @@ test('the same children again add nothing; a new sibling is added', async () => 
   )
   assert.equal(more.children[0].registrationToken, null, 'no new link for a booked child')
   assert.equal((await bookingsOf('again')).length, 3)
+})
+
+test('more families at once than there are database connections: every child is booked', async () => {
+  // See the course twin in `bookings.int.ts`. Different turnuses on purpose:
+  // no two families share a lock here, only the pool of connections.
+  const camp = await makeCamp()
+  const sessions = []
+  for (let i = 0; i < 12; i++) sessions.push(await makeSession(camp.id, { camp: true }))
+  const results = await within(
+    30_000,
+    'twelve camp sign-ups at once',
+    Promise.all(
+      sessions.map((session, i) =>
+        createCampBookings(payload, input(session.id, camp.id, `family-${i}`, ['Zosia', 'Staś'])),
+      ),
+    ),
+  )
+  assert.deepEqual(
+    results.map((r) => (r.kind === 'done' ? r.children.map((c) => c.status) : r.kind)),
+    sessions.map(() => ['new', 'new']),
+  )
 })
 
 test('two children for the last place: the first gets it, the second the waiting list', async () => {

@@ -735,7 +735,10 @@ silently stop recognising it.
     Copy the new block from the Media block, not from `location /` — it must
     have `proxy_hide_header Cache-Control` and the repeated security headers,
     because its own `add_header` in a `location` block kills inheritance from
-    the `server` block. Cache policy: see rule 13.
+    the `server` block. Cache policy: see rule 13. The same goes for every
+    `proxy_set_header`: the photo blocks lacked `X-Real-IP` until 26.12.2026,
+    so the application counted its limits by an address the visitor made up.
+    Then add the new path to `PHOTOS` in `deploy/nginx.test.mjs`.
 
 24. **The enlargement takes the ORIGINAL through the Next optimiser, not a
     second variant from Payload.** It is tempting to add `large` to
@@ -898,6 +901,29 @@ silently stop recognising it.
       neither wraps like prose. Verify with the audit: render pages and count a
       one-letter word followed by an ordinary space — 0 expected.
     No justified text (`text-align: justify`) on the site — left-aligned only.
+33. **⚠️ A database call made during a save passes that save's `req`** (since
+    26.12.2026). A save holds one of the pool's ten connections; a call without
+    `req` asks for a second one. With ten sign-ups at the same moment each
+    waited for a connection the others held, and the whole site stood still
+    until a restart. The cause was two reads in the date's label hook
+    (`Sessions.ts`); the test with five people at once had always passed.
+    `requestInHooks.test.ts` reads the source of every hook and every
+    transaction of ours; `bookings.int.ts` and `campBookings.int.ts` book
+    twelve at once. The pool's waits now end too
+    (`payload.config.ts`), so the same mistake is an error in the log, not a
+    dead site. `updateOne`, `updateMany` and the rest of `payload.db` count.
+34. **⚠️ One address, one reading: nginx refuses a path the application would
+    read differently** (since 26.12.2026). nginx picks its `location` by the
+    decoded path and passes the raw one on, so
+    `/api/camp-registrations/12%2f..%2f..%2fmedia%2ffile%2fx.jpg` got the photo
+    rule — no limit, "public, a month" — and the answer was a child's PESEL and
+    health data, ready for Cloudflare to keep. Now: 400 for an encoded slash,
+    backslash or dot step in the PATH (parameters may have them), 404 for a
+    login path in capital letters (Payload ignores case), and every `/api`
+    answer without its own `Cache-Control` leaves as `private, no-store`.
+    **You touch `deploy/nginx.conf` — `node deploy/nginx.test.mjs`** (a real
+    nginx with a stand-in application; also the `nginx rules` workflow).
+    `nginx -t` checks only the syntax: it had accepted all of the above.
 
 ---
 
@@ -1011,6 +1037,8 @@ npm run lint && npm run format:check && npx tsc --noEmit && npm test && npm run 
 npm run audit                             # BLOCKING gate in CI (npm audit + exceptions)
 npm run test:integration                  # with npm run dev running (see below)
 npm run generate:types && git diff --exit-code src/payload-types.ts
+
+node deploy/nginx.test.mjs                # from the repo root: which address gets which rule (Docker)
 
 # nginx.conf — the name `app` does not resolve outside the compose network,
 # so for the test we replace it with an IP address

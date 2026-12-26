@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
+import { budgetKey, limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
 
 const LIMIT = { capacity: 20, perMinute: 10 }
 const T0 = Date.parse('2026-10-25T12:00:00Z')
@@ -68,4 +68,21 @@ test('IPv4 keys stay as they are, IPv4-mapped IPv6 counts as the IPv4 address', 
 test('a malformed address is its own key, never a shared one', () => {
   assert.equal(limitKey('not-an-ip'), 'not-an-ip')
   assert.equal(limitKey('1:2:3'), '1:2:3')
+})
+
+test('in production a request without an address is counted, with all the others like it', () => {
+  const key = budgetKey(null, true)
+  assert.ok(key)
+  assert.equal(budgetKey('', true), key)
+  assert.equal(budgetKey('  ', true), key)
+  assert.equal(budgetKey(undefined, true), key)
+  assert.notEqual(budgetKey('203.0.113.7', true), key)
+})
+
+test('locally, without nginx in front, there is nothing to count by', () => {
+  assert.equal(budgetKey(null, false), null)
+  assert.equal(budgetKey('', false), null)
+  // An address that did arrive counts everywhere, by the same key as ever.
+  assert.equal(budgetKey(' 203.0.113.7 ', false), '203.0.113.7')
+  assert.equal(budgetKey('2a02:1234:abcd:0001::9', true), limitKey('2a02:1234:abcd:0001::9'))
 })

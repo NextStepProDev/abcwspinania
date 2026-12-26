@@ -190,6 +190,11 @@ role will not turn a participant into an administrator. Cost: rule 28.
   "Otwórz w panelu" in the contact form message email took `SITE_URL` and led to
   a 404 of the old site (14.10.2026) — `email/links.test.ts` makes sure no link
   to `/admin` is built from `SITE_URL`.
+- **The closed and limited paths hold in ONE spelling, the rest is 404** (since
+  26.12.2026): Payload matches paths ignoring case, so `/api/users/LOGIN` had no
+  limit and `/api/customers/Verify/…` confirmed an address without the password.
+  nginx answers 404 to anything under `/api/users/` and `/api/customers/` that is
+  not lowercase letters, digits and hyphens. CLAUDE.md, rule 34.
 - **`/api/customers/first-register` blocked in nginx** (404). Payload exposes
   it for every collection with login and, as long as the table is empty,
   creates an account through it bypassing the rules, confirmed at once. Locally
@@ -208,7 +213,10 @@ role will not turn a participant into an administrator. Cost: rule 28.
   11 on the proper path, through `/admin` — only the application. One budget
   per address (`X-Real-IP` from nginx; the application port is not exposed),
   20 at once and 10/min — bigger than nginx, so an ordinary user meets nginx
-  first. Without the header (`npm run dev`, tests) there is no limit. **A new
+  first. Without the header there is no limit locally (`npm run dev`, tests); in
+  production such requests share ONE budget (`budgetKey`, since 26.12.2026) —
+  until then a hole in the nginx rules meant no limit at all: 30 of 30 password
+  guesses went through a photo address, each with a made-up `X-Real-IP`. **A new
   action that sends an email or checks a password — `actionAllowed()` after
   validation.** An exception in nginx cannot be based on the action ID: it
   changes with the build.
