@@ -13,9 +13,10 @@ import config from '@payload-config'
  *
  * NO REAL EMAIL, twice over: the npm script empties `BREVO_API_KEY` (Payload
  * falls back to the console), and `payload.sendEmail` is replaced by an
- * in-memory outbox the tests read. Over HTTP the tests read, get refused
- * and unsubscribe from the newsletter — nothing that sends email goes
- * through the running server, whose emails this process cannot stop.
+ * in-memory outbox the tests read. Over HTTP the tests read, get refused,
+ * log in, save a course and unsubscribe from the newsletter — nothing that
+ * sends email goes through the running server, whose emails this process
+ * cannot stop.
  *
  * Every record is tagged and deleted at the end, so the tests can run
  * against a development database without leaving anything behind.

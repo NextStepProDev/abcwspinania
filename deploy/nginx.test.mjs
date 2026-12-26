@@ -38,6 +38,7 @@ const STAND_IN = `
 set_real_ip_from 0.0.0.0/0;
 server {
     listen 127.0.0.1:3000;
+    client_max_body_size 0;
     location / {
         add_header X-App-Path $request_uri always;
         add_header X-App-Real-Ip $http_x_real_ip always;
@@ -54,7 +55,8 @@ let container
 let port
 let visitors = 0
 
-const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
+const docker = (...args) =>
+  execFileSync('docker', args, { encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' }).trim()
 
 /** A visitor nobody has been yet — every test has its own limits budget. */
 function newVisitor() {
@@ -62,7 +64,7 @@ function newVisitor() {
   return `198.51.100.${visitors}`
 }
 
-function ask(target, { method = 'GET', visitor = newVisitor(), headers = {} } = {}) {
+function ask(target, { method = 'GET', visitor = newVisitor(), headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const request = https.request(
       {
@@ -77,20 +79,23 @@ function ask(target, { method = 'GET', visitor = newVisitor(), headers = {} } = 
       },
       (response) => {
         response.resume()
-        response.on('end', () =>
+        response.on('end', () => {
+          // A 413 comes before the whole body is sent; the rest of it would
+          // keep the connection, and this process, waiting.
+          request.destroy()
           resolve({
             status: response.statusCode,
             headers: response.headers,
             /** The path as the application got it; undefined = nginx answered itself. */
             app: response.headers['x-app-path'],
             visitor,
-          }),
-        )
+          })
+        })
       },
     )
     request.setTimeout(10_000, () => request.destroy(new Error(`${target}: no answer`)))
     request.on('error', reject)
-    request.end()
+    request.end(body)
   })
 }
 
@@ -115,19 +120,14 @@ before(async () => {
     CONFIG.replace('server app:3000;', 'server 127.0.0.1:3000;'),
   )
   writeFileSync(path.join(dir, 'stand-in.conf'), STAND_IN)
-  container = docker(
-    'run',
-    '-d',
-    '-p',
-    '127.0.0.1::443',
-    '-v',
-    `${path.join(dir, 'default.conf')}:/etc/nginx/conf.d/default.conf:ro`,
-    '-v',
-    `${path.join(dir, 'stand-in.conf')}:/etc/nginx/conf.d/stand-in.conf:ro`,
-    '-v',
-    `${dir}:/etc/nginx/certs:ro`,
-    IMAGE,
-  )
+  // Copied in, not mounted: a mount depends on what Docker may read on this
+  // machine, and on a Mac a stuck one hangs without a word (26.12.2026).
+  container = docker('create', '-p', '127.0.0.1::443', IMAGE)
+  docker('cp', `${dir}/.`, `${container}:/etc/nginx/certs/`)
+  for (const file of ['default.conf', 'stand-in.conf']) {
+    docker('cp', path.join(dir, file), `${container}:/etc/nginx/conf.d/${file}`)
+  }
+  docker('start', container)
   port = Number(docker('port', container, '443/tcp').split('\n')[0].split(':').at(-1))
   for (let attempt = 1; ; attempt++) {
     try {
@@ -261,6 +261,28 @@ test('photo and image addresses only give, they take nothing', async () => {
   assert.equal((await ask(PHOTOS[0], { method: 'HEAD' })).status, 200)
 })
 
+test('only uploading a file may send more than 2 MB', async () => {
+  const megabytes = (n) => Buffer.alloc(n * 1024 * 1024)
+  const uploads = [
+    ['POST', '/api/media?depth=0&fallback-locale=null'],
+    ['PATCH', '/api/media/12?depth=0'],
+    ['POST', '/api/gallery-photos'],
+    ['POST', '/api/hero-wide-photos'],
+    ['PATCH', '/api/hero-tall-photos/3'],
+    ['POST', '/api/private-files'],
+  ]
+  for (const [method, target] of uploads) {
+    assert.equal((await ask(target, { method, body: megabytes(24) })).status, 200, target)
+  }
+  assert.equal((await ask('/api/media', { method: 'POST', body: megabytes(26) })).status, 413)
+  for (const target of ['/api/messages', '/api/users/login', '/api/posts', '/kontakt', '/admin']) {
+    const big = await ask(target, { method: 'POST', body: megabytes(3) })
+    assert.equal(big.status, 413, target)
+    assert.equal(big.app, undefined, target)
+    assert.equal((await ask(target, { method: 'POST', body: megabytes(1) })).status, 200, target)
+  }
+})
+
 test('answers of the API are never kept on the way', async () => {
   const targets = [
     '/api/camp-registrations/12.pdf',
@@ -299,6 +321,7 @@ test('the application always learns the visitor’s real address, never a made-u
     '/api/users/reset-password',
     '/api/users/unlock',
     '/api/customers/login',
+    '/api/media/12',
     '/images/x.jpg',
     ...PHOTOS,
   ]
@@ -320,7 +343,7 @@ test('every rule that passes a request on says who it comes from', () => {
     .split(/\n\s*location /)
     .slice(1)
     .filter((b) => b.includes('proxy_pass'))
-  assert.ok(blocks.length >= 12, `only ${blocks.length} found — has the file changed shape?`)
+  assert.ok(blocks.length >= 13, `only ${blocks.length} found — has the file changed shape?`)
   for (const block of blocks) {
     for (const line of [
       'proxy_http_version 1.1;',

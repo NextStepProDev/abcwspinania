@@ -156,9 +156,10 @@ export default buildConfig({
   sharp,
   upload: {
     limits: {
-      // Must match `client_max_body_size` in deploy/nginx.conf. A mismatch
-      // yields a 413 from nginx before the request reaches the application —
-      // an error invisible in its logs.
+      // Must match `client_max_body_size` of the block "Uploading files" in
+      // deploy/nginx.conf (every other address has 2 MB). A mismatch yields a
+      // 413 from nginx before the request reaches the application — an error
+      // invisible in its logs.
       fileSize: 25 * 1024 * 1024,
     },
   },

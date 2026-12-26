@@ -114,8 +114,9 @@ CI (the `integration` job: Postgres as a service, the schema ONLY from
 migrations, the `.next/standalone/server.js` server as in the image; the
 `docker` job waits for it): a real database and a running server
 (`TEST_BASE_URL`, by default `http://localhost:3000`). It checks what unit tests
-do not see: who reads what through REST (a participant does not see others'
-bookings or the school's data), the race for the last place and the double
+do not see: who gets through to REST (only the school — CLAUDE.md, rule 35) and
+what the access rules behind it say (a participant does not see others' bookings
+or the school's data), the race for the last place and the double
 click, the newsletter with confirmation, the broadcast queue, recorded emails,
 account deletion.
 
@@ -126,8 +127,8 @@ account deletion.
   the exit code itself; a failed cleanup breaks it too.
 - **No email goes out**: the script zeroes `BREVO_API_KEY`, and
   `payload.sendEmail` is swapped for an in-memory inbox the tests read. Over HTTP
-  the tests read, get refusals and unsubscribe from the newsletter — nothing that
-  sends email. Everything that sends, they call in their own process (the
+  the tests read, get refusals, log in, save a course and unsubscribe from the
+  newsletter — nothing that sends email. Everything that sends, they call in their own process (the
   broadcast endpoints with a school account on the request), because the
   server's emails cannot be stopped from here.
 - **Every record has a tag and is deleted at the end** — they can run on the
