@@ -77,6 +77,8 @@ const CSP = [
 ].join('; ')
 
 const nextConfig: NextConfig = {
+  // Rendered pages stay in memory, never on the disk — the reason is there.
+  cacheHandler: path.resolve(dirname, 'page-cache.mjs'),
   output: 'standalone',
   experimental: {
     // `app/global-not-found.tsx` — the site's 404 for addresses no route
@@ -130,17 +132,27 @@ const nextConfig: NextConfig = {
     // collection: lint, types, tests and `build` all passed, because the page is
     // dynamic and the database held no photo at build time. It only came out
     // after opening /galeria with a real file.
+    //
+    // `search: ''` = the address alone, no parameters. Without it
+    // `photo.jpg?x=1`, `?x=2`… were new photos to the optimiser, each computed
+    // and stored, without end (audit, 26.12.2026). None of our addresses has any.
     localPatterns: [
-      { pathname: '/api/media/file/**' },
-      { pathname: '/api/gallery-photos/file/**' },
-      { pathname: '/api/hero-wide-photos/file/**' },
-      { pathname: '/api/hero-tall-photos/file/**' },
+      { pathname: '/api/media/file/**', search: '' },
+      { pathname: '/api/gallery-photos/file/**', search: '' },
+      { pathname: '/api/hero-wide-photos/file/**', search: '' },
+      { pathname: '/api/hero-tall-photos/file/**', search: '' },
       // Photos from the repository (public/images) — the family archive on
       // /o-nas. They do not go through Payload, but they do go through Next's
       // optimiser, so they need an entry too.
-      { pathname: '/images/**' },
+      { pathname: '/images/**', search: '' },
     ],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Computed photos on the disk: 1 GB, then the longest unused go first.
+    // Next's default is half of the free disk — the disk the database and the
+    // backups live on.
+    maximumDiskCacheSize: 1024 * 1024 * 1024,
+    // The largest original it will open: the panel takes 25 MB (rule 14).
+    maximumResponseBody: 25 * 1024 * 1024,
   },
 }
 

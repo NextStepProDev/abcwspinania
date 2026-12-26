@@ -5,12 +5,14 @@ import config from '@payload-config'
 
 import { actionAllowed, TOO_MANY_ATTEMPTS } from '@/lib/actionLimit'
 import { getCurrentCustomer } from '@/lib/auth'
+import { holdPlaces, reportBookingSurge, tooManyPlaces } from '@/lib/bookingLimits'
 import { MAX_CHILDREN, formatSessionDates } from '@/lib/bookings'
 import { recordEmailIssue, sessionSummary } from '@/lib/bookingEffects'
 import { createCampBookings } from '@/lib/bookingService'
 import { sendCampAccountEmails } from '@/lib/campAccountEmails'
 import { campMailbox, campSender } from '@/lib/campPayment'
 import { registrationUrl } from '@/lib/campRegistration'
+import { getSiteConfig } from '@/lib/content'
 import { DEFAULT_LANGUAGE } from '@/lib/email/language'
 import { publicUrl } from '@/lib/email/links'
 import { campBookingReceivedEmail, newCampBookingNotification } from '@/lib/email/templates'
@@ -116,6 +118,11 @@ export async function bookCamp(
   }
   if (!(await actionAllowed()))
     return { status: 'error', values, children, message: TOO_MANY_ATTEMPTS }
+  const places = await holdPlaces(children.length)
+  if (!places.ok) {
+    const { phone } = await getSiteConfig()
+    return { status: 'error', values, children, message: tooManyPlaces(phone) }
+  }
 
   try {
     const payload = await getPayload({ config })
@@ -147,7 +154,12 @@ export async function bookCamp(
       customerId: customer?.id ?? null,
       wantsAccount: !customer && wantsAccount,
       togetherOrWaitlist: formData.get('whenShort') === 'together',
+    }).catch((error) => {
+      places.giveBack(children.length)
+      throw error
     })
+    const taken = result.kind === 'done' ? result.children.filter((c) => c.created).length : 0
+    places.giveBack(children.length - taken)
 
     if (result.kind === 'unavailable') {
       return {
@@ -244,6 +256,8 @@ export async function bookCamp(
         })
         .catch((error) => console.error('Failed to send the camp booking notification:', error))
     }
+
+    if (created.length > 0) await reportBookingSurge(payload)
 
     // The same children again (a double click) answer as the first time:
     // they ARE booked, and another answer would tell anyone typing an

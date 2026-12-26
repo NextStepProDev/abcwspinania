@@ -1,8 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionBeforeOperationHook, type CollectionConfig } from 'payload'
 
 import { isAdmin } from '../lib/access'
 import { panelResetLink, publicUrl } from '../lib/email/links'
 import { panelAccountChangedEmail, resetPasswordEmail } from '../lib/email/templates'
+import { countMail, mailLeft } from '../lib/mailBudget'
 import { minimumOnReset, refuseShortPassword } from '../lib/passwordRule'
 
 /**
@@ -20,6 +21,24 @@ const passwordChangedKey = (id: number | string) => `panelPasswordChanged:${id}`
  * cannot state a different time than the token really has.
  */
 export const PANEL_RESET_LINK_HOURS = 1
+
+/**
+ * "Nie pamiętam hasła" in the panel sends an email to anyone who asks, with
+ * the school's address in the form: a ceiling on them (`lib/mailBudget.ts`).
+ * Asked before Payload looks the address up, so the refusal says nothing about
+ * who has an account; counted where the email is made (`generateEmailHTML`).
+ */
+const resetEmailsLeft: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation === 'forgotPassword' && !(await mailLeft(req.payload, 'panel', req))) {
+    throw new APIError(
+      'Za dużo próśb o nowe hasło. Spróbuj jutro albo poproś drugą osobę z kontem, żeby ustawiła Ci hasło w „Kontach panelu”.',
+      429,
+      null,
+      true,
+    )
+  }
+  return args
+}
 
 /** The panel keeps a full name ("Imię i nazwisko"); the greeting needs the first. */
 function firstNameOf(user: unknown): string | null {
@@ -68,13 +87,18 @@ export const Users: CollectionConfig = {
     // Found 21.12.2026, when Krzysiek could not reset his panel password.
     forgotPassword: {
       expiration: PANEL_RESET_LINK_HOURS * 60 * 60 * 1000,
+      // One link a minute per account, as for participants (Payload: 15 s).
+      minRequestInterval: 60_000,
       generateEmailSubject: () => resetPasswordEmail('pl', { url: '', firstName: null }).subject,
-      generateEmailHTML: ({ token, user } = {}) =>
-        resetPasswordEmail('pl', {
+      // Payload calls this once, right before sending.
+      generateEmailHTML: ({ token, user } = {}) => {
+        countMail('panel')
+        return resetPasswordEmail('pl', {
           firstName: firstNameOf(user),
           url: panelResetLink(token ?? ''),
           validHours: PANEL_RESET_LINK_HOURS,
-        }).html,
+        }).html
+      },
     },
   },
   // School accounts only. Payload's default would be "anyone logged in",
@@ -109,7 +133,7 @@ export const Users: CollectionConfig = {
         return data
       },
     ],
-    beforeOperation: [minimumOnReset('users', PANEL_PASSWORD_MIN)],
+    beforeOperation: [minimumOnReset('users', PANEL_PASSWORD_MIN), resetEmailsLeft],
     beforeChange: [
       ({ data, operation, originalDoc, req }) => {
         if (

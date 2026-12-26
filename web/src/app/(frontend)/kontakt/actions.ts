@@ -199,7 +199,13 @@ export async function subscribeToNewsletter(
     const payload = await getPayload({ config })
     // Double opt-in, and the same answer whether the address was new, waiting
     // or already subscribed — see `lib/newsletter.ts`.
-    await subscribe(payload, email, DEFAULT_LANGUAGE)
+    if ((await subscribe(payload, email, DEFAULT_LANGUAGE)) === 'full') {
+      return {
+        status: 'error',
+        values: { email: data.email, consent: data.consent ? 'on' : '' },
+        message: 'Dziś nie przyjmiemy już więcej zapisów na newsletter. Spróbuj jutro.',
+      }
+    }
     return { status: 'subscribed' }
   } catch (error) {
     console.error('Failed to store a newsletter subscription:', error)

@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { budgetKey, limitKey, takeToken, type Bucket } from '@/lib/rateLimit'
+import {
+  budgetKey,
+  countLastDay,
+  limitKey,
+  returnTokens,
+  takeToken,
+  type Bucket,
+} from '@/lib/rateLimit'
 
 const LIMIT = { capacity: 20, perMinute: 10 }
 const T0 = Date.parse('2026-10-25T12:00:00Z')
@@ -85,4 +92,33 @@ test('locally, without nginx in front, there is nothing to count by', () => {
   // An address that did arrive counts everywhere, by the same key as ever.
   assert.equal(budgetKey(' 203.0.113.7 ', false), '203.0.113.7')
   assert.equal(budgetKey('2a02:1234:abcd:0001::9', true), limitKey('2a02:1234:abcd:0001::9'))
+})
+
+test('a request may cost more than one, and then takes all or nothing', () => {
+  const buckets = new Map<string, Bucket>()
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 15), true)
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 6), false)
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 5), true, 'the refused six took nothing')
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0), false)
+})
+
+test('tokens given back can be spent again, never above the capacity', () => {
+  const buckets = new Map<string, Bucket>()
+  takeToken(buckets, 'a', LIMIT, T0, 20)
+  returnTokens(buckets, 'a', LIMIT, 3)
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 4), false)
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 3), true)
+  returnTokens(buckets, 'a', LIMIT, 500)
+  assert.equal(takeToken(buckets, 'a', LIMIT, T0, 21), false)
+  returnTokens(buckets, 'nobody', LIMIT, 5)
+  assert.equal(buckets.has('nobody'), false)
+})
+
+test('the last 24 hours: older moments are forgotten', () => {
+  const hour = 3_600_000
+  const times = [T0 - 25 * hour, T0 - 24 * hour, T0 - 23 * hour, T0]
+  assert.equal(countLastDay(times, T0), 2)
+  assert.equal(times.length, 2)
+  assert.equal(countLastDay(times, T0 + 48 * hour), 0)
+  assert.equal(countLastDay([], T0), 0)
 })

@@ -56,7 +56,11 @@ let port
 let visitors = 0
 
 const docker = (...args) =>
-  execFileSync('docker', args, { encoding: 'utf8', timeout: 30_000, killSignal: 'SIGKILL' }).trim()
+  execFileSync('docker', args, {
+    encoding: 'utf8',
+    timeout: 30_000,
+    killSignal: 'SIGKILL',
+  }).trim()
 
 /** A visitor nobody has been yet — every test has its own limits budget. */
 function newVisitor() {
@@ -75,7 +79,11 @@ function ask(target, { method = 'GET', visitor = newVisitor(), headers = {}, bod
         servername: 'abcwspinania.info',
         rejectUnauthorized: false,
         agent: false,
-        headers: { Host: 'abcwspinania.info', 'CF-Connecting-IP': visitor, ...headers },
+        headers: {
+          Host: 'abcwspinania.info',
+          'CF-Connecting-IP': visitor,
+          ...headers,
+        },
       },
       (response) => {
         response.resume()
@@ -363,5 +371,46 @@ test('the login limit counts per visitor', async () => {
     answers.push((await ask('/api/users/login', { method: 'POST', visitor })).status)
   }
   assert.equal(answers.filter((s) => s === 200).length, 11, answers.join(' '))
+  assert.equal(answers.at(-1), 429)
   assert.equal((await ask('/api/users/login', { method: 'POST' })).status, 200)
+})
+
+test('every location is under a limit of requests', () => {
+  // `limit_req` is inherited only by a location without one of its own: the
+  // form limits (submissions only) silently switched the general one off.
+  const server = CONFIG.slice(CONFIG.lastIndexOf('server_name abcwspinania.info;'))
+  const [common, ...blocks] = server.split(/\n\s*location /)
+  assert.match(common, /limit_req zone=site burst/)
+  const forms = blocks.filter((b) => /limit_req zone=(site_actions|account_forms)/.test(b))
+  assert.equal(forms.length, 2)
+  for (const block of forms) {
+    assert.match(block, /limit_req zone=site burst/, block.split('\n')[0])
+  }
+})
+
+test('one visitor cannot flood the site, and nobody else pays for it', async () => {
+  const visitor = newVisitor()
+  const targets = (n, prefix) => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
+  // A page with a hundred photos, at once: nothing refused.
+  const page = await Promise.all(
+    targets(100, '/_next/image?url=%2Fimages%2F').map((t) => ask(t, { visitor })),
+  )
+  assert.deepEqual([...new Set(page.map((a) => a.status))], [200])
+  const flood = []
+  for (let round = 0; round < 5; round++) {
+    flood.push(
+      ...(await Promise.all(targets(80, `/kursy/x${round}-`).map((t) => ask(t, { visitor })))),
+    )
+  }
+  const refused = flood.filter((a) => a.status !== 200)
+  assert.ok(refused.length > 100, `only ${refused.length} of ${flood.length} refused`)
+  // 429, not 503: "too many requests", not "the site is down".
+  assert.deepEqual([...new Set(refused.map((a) => a.status))], [429])
+  assert.equal((await ask('/kursy')).status, 200)
+  // The account pages too, not only `location /`.
+  const other = newVisitor()
+  const account = await Promise.all(
+    targets(300, '/logowanie?x=').map((t) => ask(t, { visitor: other })),
+  )
+  assert.ok(account.some((a) => a.status === 429))
 })

@@ -30,24 +30,55 @@ function refill(limit: BucketLimit, at: number, now: number): number {
   return (Math.max(0, now - at) / 60_000) * limit.perMinute
 }
 
-/** Spends one token of `key`'s bucket; false when there is none left. */
+/**
+ * Spends `cost` tokens of `key`'s bucket (one by default). False when there
+ * are not that many left — then nothing is spent: all or none.
+ */
 export function takeToken(
   buckets: Map<string, Bucket>,
   key: string,
   limit: BucketLimit,
   now: number,
+  cost = 1,
 ): boolean {
   if (buckets.size > PRUNE_ABOVE) prune(buckets, limit, now)
   const bucket = buckets.get(key)
   const tokens = bucket
     ? Math.min(limit.capacity, bucket.tokens + refill(limit, bucket.at, now))
     : limit.capacity
-  if (tokens < 1) {
+  if (tokens < cost) {
     buckets.set(key, { tokens, at: now })
     return false
   }
-  buckets.set(key, { tokens: tokens - 1, at: now })
+  buckets.set(key, { tokens: tokens - cost, at: now })
   return true
+}
+
+/** Gives tokens back — what they were taken for did not happen. */
+export function returnTokens(
+  buckets: Map<string, Bucket>,
+  key: string,
+  limit: BucketLimit,
+  count: number,
+): void {
+  const bucket = buckets.get(key)
+  if (bucket) bucket.tokens = Math.min(limit.capacity, bucket.tokens + count)
+}
+
+export const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * How many of these moments fall in the last 24 hours; the older ones are
+ * dropped from the list.
+ *
+ * For a limit that must hold in ANY 24 hours. A bucket does not give that:
+ * full at the start and refilling all day, it lets through twice its
+ * capacity on the first one.
+ */
+export function countLastDay(times: number[], now: number): number {
+  const firstRecent = times.findIndex((t) => t > now - DAY_MS)
+  times.splice(0, firstRecent === -1 ? times.length : firstRecent)
+  return times.length
 }
 
 /** A full bucket says nothing a missing one would not — memory stays bounded. */

@@ -154,7 +154,8 @@ role will not turn a participant into an administrator. Cost: rule 28.
   works on the address alone, without a password. The link goes only to the
   address owner's inbox, so the only effect is invalidating their older link;
   flooding with emails is cut by the nginx limit, one email of a kind a minute per
-  account and 100 a day in all (`mayEmail`, `lib/accountEmails.ts`, 23.12.2026);
+  account (`mayEmail`, `lib/accountEmails.ts`, 23.12.2026) and the day's share
+  of each kind (`lib/mailBudget.ts`, since 26.12.2026 — "Emails (Brevo)");
   Payload's REST `forgot-password` / `reset-password` for participants, which
   would skip it, are 404 in nginx. A minimum password length has to hold on the
   emailed reset link too: `lib/passwordRule.ts`.
@@ -218,8 +219,8 @@ role will not turn a participant into an administrator. Cost: rule 28.
   until then a hole in the nginx rules meant no limit at all: 30 of 30 password
   guesses went through a photo address, each with a made-up `X-Real-IP`. **A new
   action that sends an email or checks a password — `actionAllowed()` after
-  validation.** An exception in nginx cannot be based on the action ID: it
-  changes with the build.
+  validation, and `takeMail()` before the email.** An exception in nginx cannot
+  be based on the action ID: it changes with the build.
 - **`?next=` after login without control characters** (`safeNextPath`, since
   25.10.2026, audit): `/%09/evil.com` went through (the browser removes the tab
   and reads `//evil.com` — an open redirect), `%0a` gave a 500.

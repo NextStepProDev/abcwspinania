@@ -32,6 +32,7 @@ import type { EmailLanguage } from '@/lib/email/language'
 import { mailboxFor, senderFor, type MailKind } from '@/lib/email/mailboxes'
 import { renderRichText } from '@/lib/email/richText'
 import { broadcastEmail, type BroadcastReason } from '@/lib/email/templates'
+import { NEWSLETTER_DAILY, newsletterRoom } from '@/lib/mailBudget'
 import { ensureToken, oneClickUnsubscribeUrl, unsubscribeUrl } from '@/lib/newsletter'
 import { startOfPolishDay } from '@/lib/polishDay'
 import type { Broadcast, BroadcastDelivery } from '@/payload-types'
@@ -68,6 +69,8 @@ const LOCK_QUEUE = 7304
 /** Emails per tick — with the tick below, about 60 a minute. */
 const BATCH = 20
 const TICK_MS = 20_000
+/** `lastError` of a newsletter waiting for tomorrow by our own rule, not Brevo's. */
+const DAILY_SHARE = 'newsletter daily share'
 
 type Req = Partial<PayloadRequest>
 
@@ -323,6 +326,7 @@ export const summaryHandler: PayloadHandler = async (req) => {
       english: recipients.filter((r) => r.language === 'en').length,
       hasEnglish: hasEnglishVersion(broadcast),
       unreviewedCopy: Boolean(broadcast.copyUnreviewed),
+      dailyShare: broadcast.audience === 'newsletter' ? NEWSLETTER_DAILY : null,
     })
   }
   const [sent, failed, skipped, pending] = await Promise.all(
@@ -339,6 +343,7 @@ export const summaryHandler: PayloadHandler = async (req) => {
     pending,
     pausedUntil: broadcast.pausedUntil ?? null,
     paused: Boolean(broadcast.pausedUntil && Date.parse(broadcast.pausedUntil) > Date.now()),
+    dailyShare: broadcast.lastError === DAILY_SHARE ? NEWSLETTER_DAILY : null,
   })
 }
 
@@ -560,6 +565,24 @@ async function processBroadcast(payload: Payload, broadcast: Broadcast): Promise
   const now = new Date().toISOString()
   if (broadcast.pausedUntil && broadcast.pausedUntil > now) return
 
+  // The newsletter waits its turn, so that bookings always have emails left
+  // (`lib/mailBudget.ts`); messages to people booked on something do not.
+  let batch = BATCH
+  if (broadcast.audience === 'newsletter') {
+    const { left, nextAt } = await newsletterRoom(payload)
+    if (nextAt) {
+      await payload.update({
+        collection: 'broadcasts',
+        id: broadcast.id,
+        data: { pausedUntil: nextAt.toISOString(), lastError: DAILY_SHARE },
+        context: { broadcastQueue: true },
+        overrideAccess: true,
+      })
+      return
+    }
+    batch = Math.min(BATCH, left)
+  }
+
   const { docs } = await payload.find({
     collection: 'broadcast-deliveries',
     where: {
@@ -570,7 +593,7 @@ async function processBroadcast(payload: Payload, broadcast: Broadcast): Promise
       ],
     },
     sort: 'id',
-    limit: BATCH,
+    limit: batch,
     depth: 0,
     overrideAccess: true,
   })

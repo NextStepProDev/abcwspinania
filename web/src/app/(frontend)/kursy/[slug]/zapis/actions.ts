@@ -7,9 +7,11 @@ import { RESET_LINK_HOURS } from '@/collections/Customers'
 import { sendVerificationLink } from '@/lib/accountEmails'
 import { actionAllowed, TOO_MANY_ATTEMPTS } from '@/lib/actionLimit'
 import { getCurrentCustomer } from '@/lib/auth'
+import { holdPlaces, reportBookingSurge, tooManyPlaces } from '@/lib/bookingLimits'
 import { formatSessionDates } from '@/lib/bookings'
 import { recordEmailIssue, sessionSummary } from '@/lib/bookingEffects'
 import { createBooking } from '@/lib/bookingService'
+import { getSiteConfig } from '@/lib/content'
 import { DEFAULT_LANGUAGE, type EmailLanguage } from '@/lib/email/language'
 import { publicUrl, tokenLink } from '@/lib/email/links'
 import { mailboxFor, senderFor } from '@/lib/email/mailboxes'
@@ -18,6 +20,7 @@ import {
   newAccountFromBookingEmail,
   newBookingNotification,
 } from '@/lib/email/templates'
+import { ACCOUNT_MAIL_REFUSED, takeMail } from '@/lib/mailBudget'
 import {
   isValid,
   looksLikeBot,
@@ -77,11 +80,22 @@ async function sendAccountEmails(
 ) {
   if (newAccount) {
     try {
-      const token = await payload.forgotPassword({
-        collection: 'customers',
-        data: { email: newAccount.email },
-        disableEmail: true,
-      })
+      const allowed = await takeMail(payload, 'account')
+      const token = allowed
+        ? await payload.forgotPassword({
+            collection: 'customers',
+            data: { email: newAccount.email },
+            disableEmail: true,
+          })
+        : null
+      if (!allowed) {
+        await recordEmailIssue(
+          payload,
+          bookingId,
+          'Link do ustawienia hasła (nowe konto)',
+          ACCOUNT_MAIL_REFUSED,
+        )
+      }
       if (token) {
         await payload.sendEmail({
           to: newAccount.email,
@@ -152,6 +166,10 @@ export async function bookCourse(
     return { status: 'error', errors, values, message: 'Popraw zaznaczone pola.' }
   }
   if (!(await actionAllowed())) return { status: 'error', values, message: TOO_MANY_ATTEMPTS }
+  const place = await holdPlaces(1)
+  if (!place.ok) {
+    return { status: 'error', values, message: tooManyPlaces((await getSiteConfig()).phone) }
+  }
 
   try {
     const payload = await getPayload({ config })
@@ -178,7 +196,11 @@ export async function bookCourse(
       language,
       customerId: customer?.id ?? null,
       wantsAccount: !customer && wantsAccount,
+    }).catch((error) => {
+      place.giveBack(1)
+      throw error
     })
+    if (result.kind !== 'created') place.giveBack(1)
 
     if (result.kind === 'unavailable') {
       return {
@@ -260,6 +282,8 @@ export async function bookCourse(
         })
         .catch((error) => console.error('Failed to send the booking notification:', error))
     }
+
+    await reportBookingSurge(payload)
 
     return { status: 'done', waitlist, accountEmail: !customer && wantsAccount }
   } catch (error) {

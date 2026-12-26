@@ -234,3 +234,23 @@ it has no history in Google and no mail, so taking it over cuts off nothing.
   test I1), and `/kontakt` without JS the same. **When switching the target
   domain, turn the same off on its zone.** Check:
   `curl -s https://<domain>/kontakt | grep -c __cf_email__` = 0.
+
+---
+
+## Limits against floods (Limity)
+
+Since 26.12.2026 (audit). Behind Cloudflare, per visitor address:
+
+- **nginx, everything: 20 requests a second, 200 at once, 200 connections**
+  (`zone=site`), refusal 429. ⚠️ `limit_req` is inherited only by a `location`
+  without one of its own: `location /` and the account pages have a limit for
+  SUBMITTED FORMS, which switched the general one off without a word (`nginx -t`
+  passed; `nginx.test.mjs` found it). A new `location` with its own `limit_req`
+  repeats the `zone=site` line. 200 and not 100, because a panel list can show a
+  hundred photos.
+- **Rendered pages never go to the disk** (`web/page-cache.mjs`). Next stored
+  ~80 KB for every address, made-up ones too, for ever: 1200 files after 200
+  requests. A `tmpfs` of limited size was tried first — when full it leaves empty
+  page files that Next may later serve.
+- **Computed photos: 1 GB** (`images.maximumDiskCacheSize`), the longest unused
+  go first; and only for addresses without parameters (`search: ''`).

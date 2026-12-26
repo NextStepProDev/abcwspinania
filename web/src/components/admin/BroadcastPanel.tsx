@@ -37,6 +37,8 @@ interface Summary {
   pending?: number
   pausedUntil?: string | null
   paused?: boolean
+  /** A newsletter's emails a day: on a draft always, later when it waits for tomorrow. */
+  dailyShare?: number | null
   error?: string
 }
 
@@ -59,9 +61,13 @@ function people(n: number): string {
   return `${n} ${pluralPl(n, 'osoba', 'osoby', 'osób')}`
 }
 
-function time(iso: string): string {
+/** "27.12, 14:05" — the pause may end tomorrow. */
+function dayAndTime(iso: string): string {
   return new Intl.DateTimeFormat('pl-PL', {
-    timeStyle: 'short',
+    day: 'numeric',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZone: 'Europe/Warsaw',
   }).format(new Date(iso))
 }
@@ -199,6 +205,12 @@ export function BroadcastPanel() {
               : ' — bez wersji angielskiej dostaną polską.'}
           </p>
         )}
+        {summary.dailyShare && summary.recipients > summary.dailyShare && (
+          <p style={muted}>
+            Newsletter wychodzi do {summary.dailyShare} osób na dobę — ten dojdzie do wszystkich w{' '}
+            {Math.ceil(summary.recipients / summary.dailyShare)} dni.
+          </p>
+        )}
         {summary.unreviewedCopy && (
           <div style={{ margin: '10px 0 0' }}>
             <p style={{ ...muted, color: 'var(--theme-error-500)', fontWeight: 600 }}>
@@ -279,8 +291,9 @@ export function BroadcastPanel() {
       )}
       {summary.paused && summary.pausedUntil && (
         <p style={{ ...muted, color: 'var(--theme-error-500)' }}>
-          Wstrzymana do {time(summary.pausedUntil)} — Brevo nie przyjmuje teraz maili (zwykle
-          dzienny limit). Wznowi się sama.
+          {summary.dailyShare
+            ? `Dzisiejsza część newslettera wysłana (do ${summary.dailyShare} maili na dobę, żeby starczyło na maile o zapisach). Dalszy ciąg pójdzie sam: ${dayAndTime(summary.pausedUntil)}.`
+            : `Wstrzymana do ${dayAndTime(summary.pausedUntil)} — Brevo nie przyjmuje teraz maili (zwykle dzienny limit). Wznowi się sama.`}
         </p>
       )}
       {message && <p style={muted}>{message}</p>}
