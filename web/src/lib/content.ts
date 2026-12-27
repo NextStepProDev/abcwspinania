@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { createContentSource } from '@/lib/contentSource'
 import { startOfPolishDay } from '@/lib/polishDay'
 
 import type {
@@ -29,28 +30,28 @@ import type {
  * network hop, no CORS, no hand-maintained types (`Course` comes from
  * payload-types.ts, generated from the collection config).
  *
- * The empty-data fallback STAYS, though its reason changed. It used to guard
- * against an unreachable Strapi; now against an unreachable database. The effect
- * is the same and just as intended: `next build` in CI must pass without a
- * working database, and a production outage must yield an empty section rather
- * than a 500.
+ * When the database does not answer: empty content only while the image is
+ * being built, on the running site the last good answer or an error — see
+ * `contentSource.ts` (rule 2 in CLAUDE.md).
  */
-async function withPayloadSafe<T>(
+const load = createContentSource(
+  // Set by `next build` for itself and its workers; `page-cache.mjs` reads it too.
+  () => process.env.NEXT_PHASE === 'phase-production-build',
+)
+
+function withPayloadSafe<T>(
   label: string,
   run: (payload: Awaited<ReturnType<typeof getPayload>>) => Promise<T>,
   fallback: T,
 ): Promise<T> {
-  try {
-    const payload = await getPayload({ config })
-    return await run(payload)
-  } catch (error) {
-    // Deliberately `warn`, not `error`: a missing database at build time is an
-    // EXPECTED scenario. Logged as an error, a genuine production outage would
-    // look identical in the logs to an ordinary CI build.
-    console.warn(`Content unavailable (${label}), rendering empty:`, error)
-    return fallback
-  }
+  return load(label, async () => run(await getPayload({ config })), fallback)
 }
+
+/**
+ * An address no entry can have. Postgres refuses a zero byte in a text, which
+ * would make `/kontakt?course=%00` an error page.
+ */
+const impossibleSlug = (slug: string) => slug.includes('\0')
 
 export type { Course, Camp, Session, Post, Testimonial, Instructor, SiteConfig, GalleryPhoto }
 
@@ -61,7 +62,7 @@ export type Image = Media
  * Default values for the `site-config` global.
  *
  * Needed because `withPayloadSafe()` has to be handed a sensible substitute
- * when there is no database (a CI build). The empty strings are INTENTIONAL:
+ * for the image build, which has no database. The empty strings are INTENTIONAL:
  * components check `if (phone)` and render no `tel:` link at all rather than a
  * broken one. That is the same rule that used to live inside `telHref()`.
  */
@@ -159,6 +160,7 @@ export function getCourses(): Promise<Course[]> {
 }
 
 export function getCourse(slug: string): Promise<Course | null> {
+  if (impossibleSlug(slug)) return Promise.resolve(null)
   return withPayloadSafe(
     `course/${slug}`,
     async (payload) => {
@@ -199,6 +201,7 @@ export function getCamps(): Promise<Camp[]> {
 }
 
 export function getCamp(slug: string): Promise<Camp | null> {
+  if (impossibleSlug(slug)) return Promise.resolve(null)
   return withPayloadSafe(
     `camp/${slug}`,
     async (payload) => {
@@ -237,7 +240,7 @@ function startOfToday(): string {
 
 export function getUpcomingSessions(limit = 100): Promise<Session[]> {
   return withPayloadSafe(
-    'sessions',
+    `sessions/${limit}`,
     async (payload) => {
       const { docs } = await payload.find({
         collection: 'sessions',
@@ -345,7 +348,7 @@ export function asCamp(value: Session['camp']): Camp | null {
  */
 export function getPosts(limit = 50): Promise<Post[]> {
   return withPayloadSafe(
-    'posts',
+    `posts/${limit}`,
     async (payload) => {
       const { docs } = await payload.find({
         collection: 'posts',
@@ -363,6 +366,7 @@ export function getPosts(limit = 50): Promise<Post[]> {
 }
 
 export function getPost(slug: string): Promise<Post | null> {
+  if (impossibleSlug(slug)) return Promise.resolve(null)
   return withPayloadSafe(
     `post/${slug}`,
     async (payload) => {
@@ -466,7 +470,7 @@ export function getEnglishPage(): Promise<EnglishPage | null> {
  */
 export function getGalleryImages(limit = 200): Promise<GalleryPhoto[]> {
   return withPayloadSafe(
-    'gallery',
+    `gallery/${limit}`,
     async (payload) => {
       const { docs } = await payload.find({
         collection: 'gallery-photos',

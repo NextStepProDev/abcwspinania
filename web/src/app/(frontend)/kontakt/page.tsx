@@ -17,10 +17,12 @@ export function generateMetadata(): Metadata {
   })
 }
 
-type Props = { searchParams: Promise<{ course?: string; camp?: string }> }
+type Props = { searchParams: Promise<{ course?: string | string[]; camp?: string | string[] }> }
 
 export default async function Kontakt({ searchParams }: Props) {
-  const { course: courseSlug, camp } = await searchParams
+  const { course: asked, camp } = await searchParams
+  // `?course=a&course=b` arrives as a list — then as if nothing was asked.
+  const courseSlug = typeof asked === 'string' ? asked : ''
   const [siteConfig, course, courses] = await Promise.all([
     getSiteConfig(),
     // The slug comes from the address, so it may point at nothing — in that

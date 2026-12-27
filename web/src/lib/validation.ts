@@ -42,13 +42,19 @@ const LIMITS = {
 // of a message. The list comes from `lib/topics.ts`, the shared source for the
 // collection, the validation and the form.
 
+/** An at sign with something on both sides and a dot in the domain. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 /**
- * Deliberately liberal. Email addresses are too varied to sieve with a regular
- * expression — a stricter pattern rejects valid addresses and loses the enquiry.
- * The only thing genuinely checked is that there is an at sign with something on
- * both sides and a dot in the domain.
+ * Payload's own rule for an `email` field, copied and not imported: this file
+ * also runs in the visitor's browser, Payload must not. Every address ends up
+ * in such a field, so one that passes here and fails there — `jan@wp..pl`, a
+ * Polish letter — got "try again in a moment" instead of a word about the
+ * address. A test compares the two: when Payload changes its rule, this one
+ * follows.
  */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL_PATTERN =
+  /^(?!.*\.\.)[\w!#$%&'*+/=?^`{|}~-](?:[\w!#$%&'*+/=?^`{|}~.-]*[\w!#$%&'*+/=?^`{|}~-])?@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i
 
 /** Shown under an unticked consent box — by the server and, earlier, by the browser. */
 export const ACCOUNT_CONSENT_MISSING = 'Bez tej zgody nie możemy prowadzić konta.'
@@ -61,10 +67,8 @@ export function validateContact(data: ContactFormData): ValidationErrors {
   if (!name) errors.name = 'Podaj imię.'
   else if (name.length > LIMITS.name) errors.name = `Imię może mieć najwyżej ${LIMITS.name} znaków.`
 
-  const email = data.email.trim()
-  if (!email) errors.email = 'Podaj adres e-mail.'
-  else if (email.length > LIMITS.email) errors.email = 'Adres e-mail jest za długi.'
-  else if (!EMAIL_PATTERN.test(email)) errors.email = 'Ten adres e-mail wygląda na niepełny.'
+  const email = checkEmail(data.email)
+  if (email) errors.email = email
 
   const phone = data.phone.trim()
   if (phone.length > LIMITS.phone) errors.phone = 'Numer telefonu jest za długi.'
@@ -119,10 +123,8 @@ export type NewsletterErrors = Partial<Record<keyof NewsletterData, string>>
 export function validateNewsletter(data: NewsletterData): NewsletterErrors {
   const errors: NewsletterErrors = {}
 
-  const email = data.email.trim()
-  if (!email) errors.email = 'Podaj adres e-mail.'
-  else if (email.length > LIMITS.email) errors.email = 'Adres e-mail jest za długi.'
-  else if (!EMAIL_PATTERN.test(email)) errors.email = 'Ten adres e-mail wygląda na niepełny.'
+  const email = checkEmail(data.email)
+  if (email) errors.email = email
 
   if (!data.consent) errors.consent = 'Bez zgody nie możemy nic wysyłać.'
 
@@ -175,7 +177,8 @@ export function checkEmail(raw: string): string | undefined {
   const email = raw.trim()
   if (!email) return 'Podaj adres e-mail.'
   if (email.length > LIMITS.email) return 'Adres e-mail jest za długi.'
-  if (!EMAIL_PATTERN.test(email)) return 'Ten adres e-mail wygląda na niepełny.'
+  if (!EMAIL_SHAPE.test(email)) return 'Ten adres e-mail wygląda na niepełny.'
+  if (!EMAIL_PATTERN.test(email)) return 'W tym adresie e-mail jest błąd — sprawdź go.'
   return undefined
 }
 
@@ -571,9 +574,16 @@ export function checkCity(raw: string): string | undefined {
  * a box nobody read, and a consent ticked in advance is no consent under the
  * GDPR — so the parent picks "yes" or "no", neither preselected.
  */
-export function validateRegistrationChild(data: RegistrationChildData): RegistrationChildErrors {
+/**
+ * `peselSaved`: this child's form was sent before. The page does not show the
+ * saved number (`maskPesel`), so an empty field then means "no change".
+ */
+export function validateRegistrationChild(
+  data: RegistrationChildData,
+  { peselSaved = false }: { peselSaved?: boolean } = {},
+): RegistrationChildErrors {
   const errors: RegistrationChildErrors = {}
-  const pesel = checkPesel(data.pesel)
+  const pesel = peselSaved && !data.pesel.trim() ? undefined : checkPesel(data.pesel)
   if (pesel) errors.pesel = pesel
   const height = checkHeight(data.height)
   if (height) errors.height = height

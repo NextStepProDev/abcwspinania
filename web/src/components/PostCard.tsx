@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Post } from '@/lib/content'
 import { asImage } from '@/lib/content'
 import { readingTime, formatDate, formatCategory, focalPosition } from '@/lib/format'
+import { polishDate } from '@/lib/polishDay'
 import { Badge, ImagePlaceholder } from './Ui'
 
 /** Post byline: date and reading time. Repeats in four places. */
@@ -16,7 +17,7 @@ export function PostMeta({ post, withAuthor }: { post: Post; withAuthor?: boolea
           <span aria-hidden="true">·</span>
         </>
       )}
-      <time dateTime={post.publishedAt.slice(0, 10)}>{formatDate(post.publishedAt)}</time>
+      <time dateTime={polishDate(new Date(post.publishedAt))}>{formatDate(post.publishedAt)}</time>
       <span aria-hidden="true">·</span>
       <span>{readingTime(post.content)} min</span>
     </div>

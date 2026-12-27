@@ -7,6 +7,7 @@ import { accountPageMetadata } from '@/lib/auth'
 import { joinNames } from '@/lib/campPayment'
 import { childName, findByToken, openChildren, registrationOpen } from '@/lib/campRegistration'
 import { formatDateRange } from '@/lib/format'
+import { maskPesel } from '@/lib/pesel'
 import { RegistrationForm } from './RegistrationForm'
 
 /** Reached only from an email link — nothing for a search engine. */
@@ -32,7 +33,8 @@ export const dynamic = 'force-dynamic'
 export default async function RegistrationPage({ searchParams }: Props) {
   const { token = '' } = await searchParams
   const payload = await getPayload({ config })
-  const ctx = await findByToken(payload, token).catch(() => null)
+  // No `catch`: a database that is down is not a broken link (error.tsx says so).
+  const ctx = await findByToken(payload, token)
   const state = ctx ? registrationOpen(ctx) : null
   const open = ctx ? openChildren(ctx) : []
   // The shared answers (address, invoice) are copied onto each child; any one carries them.
@@ -68,7 +70,8 @@ export default async function RegistrationPage({ searchParams }: Props) {
                       name: childName(booking),
                       saved: registration
                         ? {
-                            pesel: registration.pesel,
+                            // Never the whole number: this page opens without a login.
+                            peselEnding: maskPesel(registration.pesel),
                             height: registration.heightCm ? String(registration.heightCm) : '',
                             allergies: registration.allergies ?? '',
                             medications: registration.medications ?? '',

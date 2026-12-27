@@ -254,3 +254,29 @@ Since 26.12.2026 (audit). Behind Cloudflare, per visitor address:
   page files that Next may later serve.
 - **Computed photos: 1 GB** (`images.maximumDiskCacheSize`), the longest unused
   go first; and only for addresses without parameters (`search: ''`).
+
+---
+
+## Is the site up? `/healthz` and the logs (Czy strona działa)
+
+Since 27.12.2026 (audit).
+
+- **`/healthz`: 200 `ok` when the database answers within 3 s, otherwise 503.**
+  The only address that tells: pages come from memory and say 200 without a
+  database (rule 2), which is right for a visitor and useless for an alarm. The
+  container's HEALTHCHECK asks it, so "Verify deployment health" now also means
+  "the database answers". Docker only MARKS a container unhealthy, it restarts
+  nothing.
+- **The alarm must come from outside the server** — a monitor on
+  `https://abcwspinania.info/healthz`, status 200. healthchecks.io watches the
+  nightly backup only: a dead site at noon would show up at 03:00. ⚠️ Cloudflare
+  may answer a monitor itself (Bot Fight Mode, 403): check that the first
+  result is green.
+- Started without a database, the application comes up, shows
+  `global-error.tsx` and recovers by itself once the database is back (rehearsed
+  locally).
+- **nginx's access log: path only**, no parameters, no referer; the panel's
+  reset link is cut after `/admin/reset/`. Looking for an attack still works: the
+  path is logged raw, `%2f` included. nginx's ERROR log has no format to
+  choose: a request refused for its rate stands there with its parameters. Both
+  are overwritten (3 × 10 MB).

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { checkPesel, peselBirthDate } from '@/lib/pesel'
+import { checkPesel, maskPesel, peselBirthDate } from '@/lib/pesel'
 
 test('the birth date comes out of the number, the century from the month', () => {
   assert.equal(peselBirthDate('15230701232'), '2015-03-07')
@@ -67,6 +67,16 @@ test('a child with nothing to report on health passes', () => {
 test('each child needs the PESEL and the height', () => {
   const errors = validateRegistrationChild({ ...child, pesel: '', height: '' })
   assert.deepEqual(Object.keys(errors).sort(), ['height', 'pesel'])
+})
+
+test('a saved PESEL shows its ending only, and an empty field keeps it', () => {
+  assert.equal(maskPesel('15230701232'), '1232')
+  const blank = { ...child, pesel: ' ' }
+  assert.ok(isValid(validateRegistrationChild(blank, { peselSaved: true })))
+  assert.ok(validateRegistrationChild(blank, { peselSaved: false }).pesel, 'a new child needs it')
+  // Something typed is checked as always.
+  const typo = { ...child, pesel: '15230701233' }
+  assert.match(validateRegistrationChild(typo, { peselSaved: true }).pesel ?? '', /błąd/)
 })
 
 test('the height is whole centimetres within a child’s range', () => {

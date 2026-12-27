@@ -26,7 +26,13 @@ import {
 } from '@/lib/format'
 import { jsonLd, organizationSchema } from '@/lib/schema'
 import type { SiteConfig } from '@/payload-types'
-import { validateContact, validateNewsletter, isValid, looksLikeBot } from '@/lib/validation'
+import {
+  checkEmail,
+  validateContact,
+  validateNewsletter,
+  isValid,
+  looksLikeBot,
+} from '@/lib/validation'
 import type { ContactFormData } from '@/lib/validation'
 import { languageOf } from '@/components/navigation'
 import { galleryNeighbours, parseGalleryId, focusTrapTarget } from '@/lib/gallery'
@@ -342,6 +348,31 @@ test('an address without a dot in the domain is rejected', () => {
 test('an address with a plus and a longer domain passes', () => {
   // A common false positive of over-strict patterns — such addresses are valid.
   assert.ok(isValid(validateContact({ ...VALID, email: 'k.nowak+kurs@moja-firma.com.pl' })))
+})
+
+test('our email rule is the rule of the field the address is saved in', async () => {
+  // Payload refusing what we let through ends in "try again in a moment".
+  const { validations } = await import('payload/shared')
+  const accepts = (email: string) =>
+    validations.email(email, {
+      req: { t: (key: string) => key, payload: { collections: {}, config: {} } },
+      required: true,
+      siblingData: {},
+    } as never) === true
+  const good = ['jan@wp.pl', 'k.nowak+kurs@moja-firma.com.pl', "o'neil@example.ie", 'A_1@X.PL']
+  const bad = [
+    'jan@wp..pl',
+    'jan..k@wp.pl',
+    '.jan@wp.pl',
+    'jan.@wp.pl',
+    'jan@-wp.pl',
+    'łucja@wp.pl',
+  ]
+  for (const email of [...good, ...bad]) {
+    assert.equal(accepts(email), good.includes(email), `Payload: ${email}`)
+    assert.equal(checkEmail(email) === undefined, good.includes(email), `ours: ${email}`)
+  }
+  assert.match(checkEmail('jan@wp..pl') ?? '', /błąd/)
 })
 
 test('an over-long message is rejected', () => {

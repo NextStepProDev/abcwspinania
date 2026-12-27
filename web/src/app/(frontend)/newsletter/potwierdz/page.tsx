@@ -39,9 +39,8 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
 
   const entry =
     typeof token === 'string' && token
-      ? await getPayload({ config })
-          .then((payload) => findByToken(payload, token))
-          .catch(() => null)
+      ? // No `catch`: a database that is down is not a broken link.
+        await findByToken(await getPayload({ config }), token)
       : null
 
   if (entry?.status === 'subscribed') {

@@ -18,7 +18,7 @@ import { usePathname } from 'next/navigation'
 export function RegistrationPanel() {
   const id = /\/collections\/bookings\/(\d+)(?:\/|$)/.exec(usePathname() ?? '')?.[1]
   const [registration, setRegistration] = useState<
-    { id: number; updatedAt: string } | null | undefined
+    { id: number; updatedAt: string } | null | undefined | 'unknown'
   >(undefined)
   const [message, setMessage] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -31,11 +31,15 @@ export function RegistrationPanel() {
       depth: '0',
     })
     fetch(`/api/camp-registrations?${query.toString()}`, { credentials: 'same-origin' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { docs?: { id: number; updatedAt: string }[] } | null) =>
-        setRegistration(body?.docs?.[0] ?? null),
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        return response.json()
+      })
+      .then((body: { docs?: { id: number; updatedAt: string }[] }) =>
+        setRegistration(body.docs?.[0] ?? null),
       )
-      .catch(() => setRegistration(null))
+      // Not "the parent has not filled it in": we do not know.
+      .catch(() => setRegistration('unknown'))
   }, [id])
 
   if (!id) return null
@@ -53,6 +57,9 @@ export function RegistrationPanel() {
       setMessage(
         response.ok ? `Wysłano na ${body.email}.` : (body.error ?? 'Nie udało się wysłać.'),
       )
+    } catch {
+      // The request may have got there and only the answer been lost.
+      setMessage('Połączenie się urwało — nie wiadomo, czy mail wyszedł. Spróbuj za chwilę.')
     } finally {
       setSending(false)
     }
@@ -63,6 +70,10 @@ export function RegistrationPanel() {
       <p style={{ margin: '0 0 8px', fontWeight: 600 }}>Formularz rejestracyjny</p>
       {registration === undefined ? (
         <p style={{ margin: '0 0 8px', fontSize: 13 }}>Sprawdzam…</p>
+      ) : registration === 'unknown' ? (
+        <p style={{ margin: '0 0 8px', fontSize: 13 }}>
+          Nie udało się sprawdzić, czy formularz jest wypełniony. Odśwież stronę.
+        </p>
       ) : registration ? (
         <p style={{ margin: '0 0 8px', fontSize: 13 }}>
           Wypełniony{' '}

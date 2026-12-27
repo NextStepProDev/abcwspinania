@@ -518,6 +518,8 @@ web/src/app/
 ├── robots.ts            ← ⚠️ MUST be here, not in a group
 ├── manifest.ts          ← ⚠️ the same
 ├── global-not-found.tsx ← 404 for addresses no route knows
+├── global-error.tsx     ← an error in a layout itself; inline styles only
+├── healthz/             ← 200 / 503: does the database answer (HEALTHCHECK, monitor)
 ├── favicon.ico/         ← the icon for every address, the panel too
 ├── (frontend)/          ← site, layout, sitemap, icon, og, error, not-found
 └── (payload)/           ← panel and API, Payload boilerplate
@@ -601,11 +603,18 @@ silently stop recognising it.
 1. **All content goes through `src/lib/content.ts`.** Payload sits in the same
    process, so we reach the database directly (Local API) — without a network
    hop and without CORS.
-2. **The fallback to empty data is DELIBERATE.** `withPayloadSafe()` catches a
-   database connection error and renders empty, so that `next build` in CI
-   passes without Postgres, and a failure in production gives an empty section
-   instead of a 500. It logs `warn`, not `error` — no database during the build
-   is an expected scenario, not a failure.
+2. **Empty data only while the image is built; on the running site never**
+   (since 27.12.2026, `lib/contentSource.ts`). `next build` has no database, so
+   `withPayloadSafe()` renders empty there. Live, a query that fails gets the
+   last good answer to the same question from this process's memory, and
+   without one the error is thrown: Next then keeps serving the last good page.
+   Until then a hiccup of the database gave an offer without courses and a
+   footer without the phone, status 200, kept for five minutes (rehearsed
+   locally, old and new side by side). What the visitor sees when there is
+   nothing to fall back on: `(frontend)/error.tsx`, and for an error in the
+   layout itself `app/global-error.tsx`. **A new query goes through
+   `withPayloadSafe` with a label that names all its arguments** (`posts/50`):
+   the label is the key of that memory.
    ⚠️ **The pages baked that way are removed from the image**
    (`web/scripts/drop-build-time-pages.mjs`, run by the Dockerfile, since
    09.12.2026). Left in, Next served them to the first visitor after every
@@ -960,6 +969,23 @@ silently stop recognising it.
     or an owner that deletes it — Next kept every made-up address on the disk
     for ever (`web/page-cache.mjs`). Details: "Emails (Brevo)", "Course
     bookings", "Limits against floods" in `.claude/rules/`.
+
+37. **⚠️ No personal data in the logs** (since 27.12.2026). A refused save
+    prints the whole row — Drizzle in the message, Postgres in `detail` — and
+    for the camp form that was a child's PESEL and health. `lib/logSafe.ts` cuts
+    every error down to its code, table, constraint and stack, in two places
+    nobody has to remember: `console.error`/`console.warn` for the whole process
+    (`instrumentation.ts`; Next's own error lines too) and Payload's logger
+    (`payload.config.ts`, so the Migrate workflow as well — its log is public).
+    `next dev` shows the full error. It guards ERRORS and text: an object
+    with a person's data passed to a log call by hand is printed as it is.
+    nginx: the log holds the path alone, because `?token=` in it opened a
+    child's form; every `server` block names that log (`nginx.test.mjs`).
+38. **The registration form never shows a saved PESEL** (since 27.12.2026): the
+    page opens from an emailed link without a login, so the browser gets the
+    last four digits (`maskPesel`), and an empty field on a correction keeps the
+    number. Health stays visible — the parent corrects it before the camp
+    (decided 26.12.2026).
 
 ---
 

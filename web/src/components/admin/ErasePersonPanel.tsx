@@ -82,7 +82,10 @@ export function ErasePersonPanel() {
       setConfirm('')
       router.refresh()
     } catch {
-      setMessage('Brak połączenia z serwerem — nic nie usunięto.')
+      // The request may have got there and only the answer been lost.
+      setMessage(
+        'Połączenie się urwało i nie wiadomo, czy dane zostały usunięte. Kliknij „Sprawdź, co mamy”, żeby to zobaczyć.',
+      )
     } finally {
       setBusy(false)
     }

@@ -10,13 +10,17 @@ import { useEffect } from 'react'
  * The error text is NOT shown to the visitor: it sometimes contains a file path
  * or a fragment of a database query. It goes to the console, where it is
  * useful.
+ *
+ * `retry`, not `reset`: `reset` only draws the same failed answer again, so
+ * after an outage of the database the button did nothing. `retry` asks the
+ * server.
  */
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  retry: () => void
 }) {
   useEffect(() => {
     console.error('Page render error:', error)
@@ -38,7 +42,7 @@ export default function Error({
       )}
       <button
         type="button"
-        onClick={reset}
+        onClick={() => retry()}
         className="mt-2 rounded-md bg-rock-900 px-5 py-3 font-medium text-rock-50"
       >
         Spróbuj ponownie

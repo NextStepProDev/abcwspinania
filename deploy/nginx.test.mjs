@@ -39,6 +39,7 @@ set_real_ip_from 0.0.0.0/0;
 server {
     listen 127.0.0.1:3000;
     client_max_body_size 0;
+    access_log off; # Its own lines, in the image's format, are not under test.
     location / {
         add_header X-App-Path $request_uri always;
         add_header X-App-Real-Ip $http_x_real_ip always;
@@ -413,4 +414,42 @@ test('one visitor cannot flood the site, and nobody else pays for it', async () 
     targets(300, '/logowanie?x=').map((t) => ask(t, { visitor: other })),
   )
   assert.ok(account.some((a) => a.status === 429))
+})
+
+test('the access log keeps no one-time link: no parameters, no previous page', async () => {
+  const token = 'f00d'.repeat(16)
+  const targets = [
+    `/obozy/rejestracja?token=${token}`,
+    `/konto/ustaw-haslo?token=${token}`,
+    `/admin/reset/${token}`,
+    `/api/customers/verify/${token}`,
+    // Refused by nginx itself, and still logged.
+    `/api/bookings/1%2f2?token=${token}`,
+  ]
+  const headers = { Referer: `https://abcwspinania.info/obozy/rejestracja?token=${token}` }
+  await Promise.all(targets.map((t) => ask(t, { headers })))
+  const marker = newVisitor()
+  await ask('/log-marker?x=1', { visitor: marker, headers })
+  // nginx writes the line after the answer.
+  let log = ''
+  for (let i = 0; i < 40 && !log.includes('/log-marker'); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    log = docker('logs', container)
+  }
+  assert.doesNotMatch(log, new RegExp(token))
+  // What an incident is read from stays: who, what, the answer.
+  assert.match(log, new RegExp(`^${marker} .*"GET /log-marker HTTP/1.1" 200 `, 'm'))
+  assert.match(log, /"GET \/obozy\/rejestracja HTTP/)
+  assert.match(log, /"GET \/api\/bookings\/1%2f2 HTTP\/1.1" 400 /)
+  assert.match(log, /"GET \/admin\/reset\/- HTTP/)
+})
+
+test('every server block writes that log', () => {
+  // A block without the line falls back on the image's own format, with
+  // parameters: the redirects from www and from port 80 get the same links.
+  const blocks = CONFIG.split(/^server \{$/m).slice(1)
+  assert.ok(blocks.length >= 7)
+  for (const block of blocks) {
+    assert.match(block, /^ {4}access_log \/var\/log\/nginx\/access\.log site;$/m)
+  }
 })

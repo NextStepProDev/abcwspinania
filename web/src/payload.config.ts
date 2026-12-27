@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { pl } from '@payloadcms/translations/languages/pl'
-import { buildConfig } from 'payload'
+import { buildConfig, defaultLoggerOptions } from 'payload'
 import sharp from 'sharp'
 
 import { collections } from './collections'
@@ -13,6 +13,7 @@ import { globals } from './globals'
 import { brevoAdapter } from './lib/email/brevo'
 import { publicUrl, SERVICE_EMAILS_UNSUBSCRIBE_PATH } from './lib/email/links'
 import { restorePublicMessage } from './lib/errorResponse'
+import { safeLogMethod } from './lib/logSafe'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -116,6 +117,13 @@ export default buildConfig({
   globals,
   editor: lexicalEditor(),
   email: emailAdapter(),
+  // Payload's default logger with one hook: an error is written without the
+  // data it failed on — a refused save would print a child's PESEL. See
+  // `logSafe.ts`, which covers `console.error` the same way.
+  logger: {
+    options: { hooks: { logMethod: safeLogMethod } },
+    destination: defaultLoggerOptions,
+  },
   secret: requireSecret(),
   typescript: {
     // Types generated from the config and shared with the site. CI makes sure
