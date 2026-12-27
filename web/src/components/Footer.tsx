@@ -15,9 +15,8 @@ import { PRIVACY_POLICY_PATH } from '@/lib/legal'
  * one level-one heading in its content, and a second would break rule 11.
  *
  * The newsletter form writes the address to the database together with the text
- * of the consent. Sending is not wired up yet (Brevo is a separate stage) — but
- * a field that stores nothing loses the addresses of interested people, and
- * those cannot be recovered.
+ * of the consent; the address counts only after the link in the confirmation
+ * email is clicked (`lib/newsletter.ts`).
  */
 export function Footer({ config }: { config: SiteConfig }) {
   const year = new Date().getFullYear()

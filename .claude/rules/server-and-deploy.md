@@ -65,7 +65,9 @@ fuse for sharp peaks. The script is idempotent.
    check the site while the target one does not point to the server yet), and
    secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH`,
    `GHCR_OWNER`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
-   `PAYLOAD_SECRET`.
+   `PAYLOAD_SECRET`. And the variable `DEPLOY_HOST_KEY`: the server's public
+   host key, on the server `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub`.
+   Without it Deploy, Migrate and Test data stop before connecting.
 
    ⚠️ **`SITE_URL` is set BEFORE the merge that is to contain it.** Changing the
    variable rebuilds nothing — it takes effect only with the next image.
@@ -237,6 +239,29 @@ it has no history in Google and no mail, so taking it over cuts off nothing.
 
 ---
 
+## Deploy connects with plain `ssh` (Połączenie z serwerem)
+
+Since 27.12.2026 (audit).
+
+- **What runs on the server is in `deploy/remote/*.sh`**; `deploy.yml` sends the
+  files to `~/.abc-deploy` and starts them. Until then `appleboy/ssh-action` did
+  it: pinned to a SHA, but on every run it downloaded a program without
+  comparing its checksum and gave it the server's key. Do not bring back an
+  action that takes `DEPLOY_SSH_KEY`.
+- **The server proves who it is** by the variable `DEPLOY_HOST_KEY`
+  (`.github/scripts/server-ssh.sh`, one for Deploy, Migrate and Test data).
+  "Host key verification failed" in a run: a rebuilt server (`RESTORE.md`, 8.2)
+  or somebody in between — find out which before changing the variable.
+- **`nginx.conf` is written INTO the existing file** (`cat >`), never replaced:
+  it is mounted as a single file, and a new inode is one the container does not
+  see. nginx would reload the old rules and Deploy would be green.
+- **The app's container has no root rights left and at most 256 processes**
+  (`cap_drop`, `pids_limit`).
+- **An attack, a leak, a photo that must really disappear: `deploy/RESTORE.md`,
+  sections 9 and 10.**
+
+---
+
 ## Limits against floods (Limity)
 
 Since 26.12.2026 (audit). Behind Cloudflare, per visitor address:
@@ -267,11 +292,12 @@ Since 27.12.2026 (audit).
   container's HEALTHCHECK asks it, so "Verify deployment health" now also means
   "the database answers". Docker only MARKS a container unhealthy, it restarts
   nothing.
-- **The alarm must come from outside the server** — a monitor on
-  `https://abcwspinania.info/healthz`, status 200. healthchecks.io watches the
-  nightly backup only: a dead site at noon would show up at 03:00. ⚠️ Cloudflare
-  may answer a monitor itself (Bot Fight Mode, 403): check that the first
-  result is green.
+- **The alarm comes from outside the server: UptimeRobot** (Mateusz's account),
+  every 5 minutes, on `https://abcwspinania.info/healthz`. healthchecks.io
+  watches the nightly backup only: a dead site at noon would show up at 03:00.
+  ⚠️ **You close, move or rename an address — check what the monitor asks.** Until
+  27.12.2026 it looked for a word in `/api/courses`; closing the API (rule 35)
+  left it red for a day, so a real outage would have changed nothing.
 - Started without a database, the application comes up, shows
   `global-error.tsx` and recovers by itself once the database is back (rehearsed
   locally).
