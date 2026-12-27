@@ -17,10 +17,10 @@ informację, kiedy poprawka trafi na produkcję.
 
 ## Zakres
 
-Serwis przetwarza **dane osobowe osób kontaktujących się przez formularz**
-(imię, adres e-mail, numer telefonu, treść wiadomości) oraz — docelowo — dane
-uczestników kursów i obozów, w tym osób niepełnoletnich. Zgłoszenia dotyczące
-dostępu do tych danych traktujemy priorytetowo.
+Serwis przetwarza **dane osobowe**: osób piszących przez formularz, uczestników
+kursów i obozów oraz ich rodziców, a w kartach obozowych także numer PESEL
+i informacje o zdrowiu **dzieci**. Zgłoszenia dotyczące dostępu do tych danych
+traktujemy priorytetowo.
 
 ## Czego prosimy nie robić
 

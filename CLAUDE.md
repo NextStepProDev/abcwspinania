@@ -31,7 +31,7 @@ change, so a reference like "see 'Emails (Brevo)'" points to the file below.
 | `accounts-and-privacy.md` | Privacy policy and the data controller · Participant accounts · Panel accounts |
 | `bookings-and-camps.md` | Course bookings · Camp bookings · School panel — dashboard, quick status, export |
 | `broadcasts-and-emails.md` | Broadcasts and newsletter · Emails (Brevo) |
-| `server-and-deploy.md` | Memory budget · First-run checklist · Backups · Temporary domain and Cloudflare · Limits against floods |
+| `server-and-deploy.md` | Memory budget · First-run checklist · Backups · Temporary domain and Cloudflare · Deploy connects with plain `ssh` · Limits against floods · Is the site up? |
 | `redirects.md` | Redirects from the old site (and the sitemap's `revalidate`) |
 | `testing-and-docs.md` | Manual tests · School guide · Integration tests |
 | `performance.md` | Performance profile — what limits the site, how to measure again |
@@ -45,10 +45,13 @@ table — not back into this file. Keep this file well under the limit.
 
 | Layer | Technology |
 |---|---|
-| Application | Next.js 16.4.6 — App Router, TypeScript, Tailwind 4, Turbopack |
-| CMS | **Payload 3.92.1**, running INSIDE the Next application |
+| Application | Next.js 16 — App Router, TypeScript, Tailwind 4, Turbopack |
+| CMS | **Payload 3**, running INSIDE the Next application |
 | Database | PostgreSQL 18 |
 | Deployment | Docker Compose + nginx, image from GHCR, Oracle Cloud **Ampere A1** |
+
+Exact numbers: `web/package.json`. They stood here until 27.12.2026 and went
+stale with every Dependabot round.
 
 **One application, one process, one container.** The site, the panel
 (`/admin`) and the API (`/api`) are the same Next server. There is no separate
@@ -350,7 +353,7 @@ of defence is `timeout 300` on the command itself.
   `context.getFilename()` — an API removed in 10.
 - **All Payload packages must go in one version.** `@payloadcms/next` declares
   the `payload` peer **to the exact number**, so a mismatch breaks `npm ci`.
-  That is why they are pinned exactly (`3.92.1`, no `^`) and bumped in one PR
+  That is why they are pinned exactly (no `^`) and bumped in one PR
   by the `payload` group in Dependabot. Never separately.
   **By hand** (25.10.2026, 3.90.2 → 3.92.0): just the new numbers in
   `package.json` and `npm install` gave ERESOLVE (`Conflicting peer
@@ -414,7 +417,7 @@ of defence is `timeout 300` on the command itself.
   that pins the dependency, and **removing it at the Payload bump, once Payload
   pins the fixed version** — left in silently, it would one day pull Payload
   back to an older one. **On a Payload bump:** `npm ls undici esbuild` in
-  `web/`; if `esbuild` is still pre-fix (in 3.92.1: 0.18 through `drizzle-kit`)
+  `web/`; if `esbuild` is still pre-fix (in 3.97.0: 0.18 through `drizzle-kit`)
   — check it has not got into the image.
 - **`dompurify` forced to 3.5.1** (`overrides["monaco-editor"].dompurify`
   in `web/package.json`, since 22.10.2026) — the same reason and the same form
@@ -425,12 +428,12 @@ of defence is `timeout 300` on the command itself.
   — on 03.12 a **high** alert `GHSA-hrxw-jjj6-2g2j` (fixed only in 3.5.0, a
   minor) stopped every PR, all four Dependabot ones included. **On a Payload
   bump:** `npm ls dompurify`; when `monaco-editor` comes with ≥ 3.5.0 — remove
-  this `overrides` entry and this paragraph (in Payload 3.94.2 still 3.4.15).
+  this `overrides` entry and this paragraph (in Payload 3.97.0 still 3.4.15).
 - **`ws` 8.23.1 by the lock alone** (07.12.2026, high `GHSA-37g9-w4hg-h9qr`,
   fixed in 8.23.0). `payload` and `happy-dom` both accept `^8`, so
   `npm update ws` was enough — no `overrides` entry, nothing to undo later.
-- **Next 16.4.6** (since 18.11.2026; 16.4.3 since 25.10.2026, 16.4.2 since
-  22.10.2026). 16.4.6 closes two `moderate` cache holes
+- **Next: patches by force** (16.4.6 on 18.11.2026; 16.4.3 on 25.10.2026,
+  16.4.2 on 22.10.2026). 16.4.6 closes two `moderate` cache holes
   (`GHSA-mfr8-8qww-v76h`, `GHSA-vc7v-qv4w-wrv8` — `'use cache'`, which we do
   not use), but the bump was forced anyway: Next's own check aborted
   `next build` on 16.4.3, so CI could not build an image (audit, 18.11.2026).
@@ -1027,9 +1030,10 @@ silently stop recognising it.
 
 - **⚠️ GitHub actions pinned to a SHA, not a tag** (since 25.10.2026, audit):
   `uses: owner/action@<40 characters> # vX.Y.Z`. The author can move a tag to
-  different code, and `appleboy/ssh-action` gets the SSH key to the server — a
-  taken-over author account = a taken-over server (that is how the secrets of
-  thousands of projects leaked with `tj-actions/changed-files`, 03.2025).
+  different code (that is how the secrets of thousands of projects leaked with
+  `tj-actions/changed-files`, 03.2025). **No third-party action gets the SSH key
+  to the server** (since 27.12.2026): Deploy uses plain `ssh` — see "Deploy
+  connects with plain `ssh`" in `server-and-deploy.md`.
   Dependabot (`github-actions`) bumps the SHA together with the comment. **A new
   action: with a SHA from the start**
   (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`), never with a bare tag.

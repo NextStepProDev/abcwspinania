@@ -14,8 +14,10 @@ npm run dev
 - strona — <http://localhost:3000>
 - panel — <http://localhost:3000/admin>
 
-Strona renderuje się również **przy wyłączonej bazie** — sekcje pokazują stan
-pusty. Zachowanie celowe, patrz `src/lib/content.ts`.
+Gdy baza przestanie odpowiadać, działająca strona pokazuje ostatnią dobrą treść,
+a gdy jej nie ma — ekran błędu z przyciskiem. Pusta treść powstaje tylko przy
+budowaniu obrazu. Patrz `src/lib/contentSource.ts`; czy baza odpowiada, mówi
+`/healthz`.
 
 ## Struktura
 
@@ -24,13 +26,13 @@ src/
 ├── app/
 │   ├── robots.ts        ← MUSI być tutaj, nie w grupie tras (patrz CLAUDE.md)
 │   ├── manifest.ts      ← tak samo
-│   ├── (frontend)/      ← strona: /, /kontakt, /kursy/[slug], og, sitemap, icon
+│   ├── healthz/         ← czy baza odpowiada (HEALTHCHECK, monitor)
+│   ├── (frontend)/      ← strona, zapisy, konta uczestników, og, sitemap, icon
 │   └── (payload)/       ← panel i API (boilerplate Payloada)
-├── collections/         ← Courses, Camps, Sessions, Posts, Testimonials,
-│                        Instructors, Media, Messages, Newsletter, Users
-├── globals/             ← SiteConfig, HomePage, AboutPage, EnglishPage
-├── lib/                 ← content (dane), format, validation, consent, seo, schema, site
-├── migrations/          ← commitowane, stosowane workflowem Migrate
+├── collections/         ← co jest w bazie i w panelu; lista w index.ts
+├── globals/             ← teksty podstron i ustawienia; lista w index.ts
+├── lib/                 ← treść, zapisy, maile, uprawnienia, limity
+├── migrations/          ← commitowane, stosowane przez workflow Deploy
 └── payload-types.ts     ← GENEROWANE, commitowane, pilnowane w CI
 ```
 
@@ -42,7 +44,7 @@ npm run format:check
 npx tsc --noEmit
 npm test
 npm run build
-npm audit --omit=dev --audit-level=high        # bramka BLOKUJĄCA w CI
+npm run audit                                  # bramka BLOKUJĄCA w CI
 npm run generate:types && git diff --exit-code src/payload-types.ts
 ```
 

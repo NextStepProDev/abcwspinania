@@ -69,19 +69,21 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
 
+      - name: Set up SSH to the server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/server-ssh.sh"
+
       - name: Open SSH tunnel to the production database
         run: |
           set -euo pipefail
-          mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
           # -f in the background, -N without a remote command. The database
           # listens on the server on 127.0.0.1:5432 only (see
           # deploy/docker-compose.prod.yml).
-          ssh -f -N -L 55432:127.0.0.1:5432 \
-            -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
-            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}"
+          ssh -f -N -L 55432:127.0.0.1:5432 server
           # Wait until the local port actually accepts connections.
           # `_` instead of `i` — the loop variable is unused here, which
           # would rightly be reported by shellcheck (SC2034).

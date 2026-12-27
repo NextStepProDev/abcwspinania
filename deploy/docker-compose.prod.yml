@@ -88,6 +88,12 @@ services:
     container_name: abcwspinania-app-prod
     logging: *logging
     security_opt: *security
+    # Since 27.12.2026 (audit). The app runs as `node` and needs none of root's
+    # special rights, so none are there to be won back. The process limit stops
+    # a break-in (or a bug) from filling the whole server with processes; the
+    # app itself uses a dozen.
+    cap_drop: [ALL]
+    pids_limit: 256
     restart: unless-stopped
     environment:
       NODE_ENV: production

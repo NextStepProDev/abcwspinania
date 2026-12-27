@@ -168,10 +168,6 @@ export async function sessionSummary(
 }
 
 /**
- * Tells the participant their booking was confirmed, paid or cancelled — and,
- * on a camp, that the deposit arrived (`statusEmailForKind`).
- */
-/**
  * The children of `booking`'s sign-up that have a place — those sharing its
  * registration link (the token is hidden, so read again with it), the
  * booking itself included and in sign-up order. Alone without a link.
@@ -260,6 +256,10 @@ export async function sendWaitingDepositEmails(
   }
 }
 
+/**
+ * Tells the participant their booking was confirmed, paid or cancelled — and,
+ * on a camp, that the deposit arrived (`statusEmailForKind`).
+ */
 export async function sendStatusEmail(
   payload: Payload,
   booking: Booking,

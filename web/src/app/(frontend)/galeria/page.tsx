@@ -60,9 +60,7 @@ export default async function GalleryPage({ searchParams }: Props) {
 
       <Container className="pb-16 lg:pb-24">
         {photos.length === 0 ? (
-          <p className="text-rock-600">
-            Zdjęcia pojawią się tutaj po zaznaczeniu ich w bibliotece mediów w panelu.
-          </p>
+          <p className="text-rock-600">Zdjęcia pojawią się tutaj wkrótce.</p>
         ) : (
           <GalleryGrid photos={photos} />
         )}

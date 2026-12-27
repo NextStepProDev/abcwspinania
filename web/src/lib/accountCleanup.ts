@@ -53,10 +53,6 @@ export async function deleteStalePendingNewsletter(): Promise<void> {
   }
 }
 
-/**
- * Deletes contact-form messages past their retention (`lib/expiry.ts`) — the
- * period the privacy policy promises.
- */
 /** Broadcast delivery rows past `DELIVERY_RECORD_MONTHS` (`lib/expiry.ts`). */
 export async function deleteExpiredDeliveries(): Promise<void> {
   const payload = await getPayload({ config })
@@ -69,6 +65,10 @@ export async function deleteExpiredDeliveries(): Promise<void> {
     payload.logger.info(`Deleted ${docs.length} broadcast delivery row(s) past retention`)
 }
 
+/**
+ * Deletes contact-form messages past their retention (`lib/expiry.ts`) — the
+ * period the privacy policy promises.
+ */
 export async function deleteExpiredMessages(): Promise<void> {
   const payload = await getPayload({ config })
   const { docs, errors } = await payload.delete({
