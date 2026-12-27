@@ -6,8 +6,7 @@ Jak kopie powstają i dlaczego tak — `deploy/abc-backup.sh` i sekcja
 
 > **Serwer istnieje, ale dane są złe** (skasowane, zepsute) → sekcje 1–4.
 > **Serwer zniknął całkowicie** → sekcja 8, potem 1–4.
-> **Trwa atak** albo **wyciekły dane** → sekcja 9.
-> **Zdjęcie ma zniknąć naprawdę** (ktoś prosi o usunięcie) → sekcja 10.
+> **Zdjęcie ma zniknąć naprawdę** (ktoś prosi o usunięcie) → sekcja 9.
 >
 > **Ćwiczenie odtwarzania jest w sekcji 5 i nie dotyka produkcji.** Zrób je raz na kwartał.
 > Kopia, z której nigdy nie odtwarzano, jest nieodróżnialna od takiej, która nie działa.
@@ -415,123 +414,7 @@ Sekcja **2** (baza — krok 2.1 pomiń, bieżąca baza jest pusta) z `DATE` i se
 
 ---
 
-## 9. Trwa atak
-
-Najpierw **ustal, który to przypadek**. Oba naraz: zaczynasz od B.
-
-- **A. Ktoś zalewa stronę** — nie działa albo muli, sypią się zapisy lub wiadomości.
-- **B. Ktoś jest w środku albo wyciekły dane** — obce konto w panelu, zmiany, których nikt
-  nie robił, zgłoszenie „widzę cudze dane”, dziwny proces na serwerze.
-
-⚠️ **Zanim cokolwiek zrestartujesz albo wdrożysz, zapisz logi.** Nowy kontener zaczyna
-z pustym logiem, a bez niego nie ustalisz, co się stało i czyje dane wyszły.
-
-```bash
-umask 077; T=$(date +%F-%H%M)
-docker logs abcwspinania-nginx-prod > ~/atak-$T-nginx.log 2>&1
-docker logs abcwspinania-app-prod > ~/atak-$T-app.log 2>&1
-docker logs abcwspinania-postgres-prod > ~/atak-$T-baza.log 2>&1
-ls -la ~/atak-*
-```
-
-W tych plikach są adresy IP gości — skasuj je, gdy sprawa jest zamknięta.
-
-### 9.1 (A) Zalewanie strony
-
-1. **Cloudflare → `abcwspinania.info` → Overview → „Under Attack Mode”: włącz.** Każdy gość
-   dostaje na kilka sekund stronę sprawdzającą przeglądarkę, skrypty odpadają. Wyłącz, gdy
-   atak minie: przy włączonym **UptimeRobot zgłosi awarię** (to też skrypt), a Google może
-   nie wejść na stronę.
-2. **Kto pyta najczęściej** (na serwerze, adres i liczba zapytań z ostatnich 10 minut):
-   ```bash
-   docker logs --since 10m abcwspinania-nginx-prod 2>/dev/null \
-     | awk '{print $1}' | sort | uniq -c | sort -rn | head
-   ```
-   Kilka adresów wyraźnie nad resztą → w Cloudflare własna reguła (tam, gdzie jest już ta
-   na `.env` i `.php`), akcja **Block**, wyrażenie: `ip.src in {1.2.3.4 5.6.7.8}`.
-3. **Fałszywe zapisy — zamknij zapisy na całej stronie** jedną regułą, akcja **Block**:
-   ```
-   http.request.method eq "POST" and ends_with(http.request.uri.path, "/zapis")
-   ```
-   Strony z opisem i ceną działają dalej, tylko formularz nie przyjmie zgłoszenia. Jeden
-   termin zamyka się w panelu: Terminy → Status.
-4. **Fałszywe wiadomości z kontaktu** albo zapisy lecą dalej mimo punktu 3 (skrypt może wysłać
-   formularz pod inny adres) → zamknij **wszystkie** formularze strony; panel działa dalej:
-   ```
-   http.request.method eq "POST" and not starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/admin")
-   ```
-   Nie działają wtedy także: kontakt, newsletter, logowanie uczestników i karty obozowe.
-5. Po wszystkim usuń reguły z punktów 2–4 i wyłącz Under Attack Mode.
-
-### 9.2 (B) Ktoś jest w środku albo wyciekły dane
-
-1. **Zapisz godzinę, o której się dowiedziałeś.** Od niej biegną 72 godziny (9.4).
-2. **Zapisz logi** (wyżej), potem **zatrzymaj aplikację**, jeśli dane mogą dalej wyciekać:
-   ```bash
-   cd ~/abcwspinania && docker compose -f docker-compose.prod.yml stop app
-   ```
-   Niedziałająca strona jest tańsza niż kolejny wyciek. Z powrotem: to samo ze `start app`.
-3. **Gdzie jest dziura:**
-   - obce **konto w panelu** → zmień hasła wszystkich kont szkoły, usuń obce, potem 9.3
-     punkt 1 (wyrzuca wszystkich zalogowanych);
-   - **konto Cloudflare, GitHub, Google, Oracle albo Brevo** → hasło, wylogowanie innych
-     sesji, dwuetapowe logowanie; potem klucze, które to konto widziało (9.3);
-   - **sam serwer** (obce procesy, obce klucze w `~/.ssh/authorized_keys`) → nie naprawiaj go.
-     Nowa maszyna według **sekcji 8**, wszystkie klucze nowe, kopia bazy **sprzed** włamania.
-4. **Pobierz najnowszą kopię bazy na Maca** (sekcja 1). Przejęty serwer może skasować także
-   kopie na Drive — skasowane pliki zwykle leżą tam jeszcze 30 dni w koszu.
-
-### 9.3 Wymiana kluczy
-
-Tylko te, które mogły wyciec; przy przejętym serwerze wszystkie. Każdy nowy od razu do
-notatki „deploy/.env” w menedżerze haseł (wartość pokaże np. `grep '^PAYLOAD_SECRET' .env`). Zmiany w `.env` działają dopiero po `up -d`.
-
-1. **`PAYLOAD_SECRET`** — wylogowuje wszystkich, w panelu i na kontach uczestników:
-   ```bash
-   cd ~/abcwspinania
-   N=$(openssl rand -hex 32)
-   sed -i "s/^PAYLOAD_SECRET=.*/PAYLOAD_SECRET=$N/" .env
-   docker compose -f docker-compose.prod.yml up -d app
-   ```
-   Ta sama wartość do GitHub → Settings → Secrets → `PAYLOAD_SECRET`.
-2. **Hasło bazy** — najpierw w bazie, potem w `.env` (samo `.env` nic w bazie nie zmienia):
-   ```bash
-   cd ~/abcwspinania
-   N=$(openssl rand -hex 32)
-   docker exec -i abcwspinania-postgres-prod sh -c \
-     'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-     <<<"ALTER ROLE CURRENT_USER PASSWORD '$N';" \
-     && sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$N/" .env \
-     && docker compose -f docker-compose.prod.yml up -d
-   ```
-   Potem GitHub → Secrets → `POSTGRES_PASSWORD`, inaczej następny Deploy stanie na migracji.
-3. **Brevo** — nowy klucz API w Brevo, do `.env` jako `BREVO_API_KEY`, `up -d app`,
-   dopiero potem stary usuń.
-4. **Klucz SSH, którym wchodzi Deploy** — na Macu `ssh-keygen -t ed25519 -f ~/.ssh/abc_deploy_nowy`
-   (bez hasła), część `.pub` dopisz na serwerze do `~/.ssh/authorized_keys`, część prywatną
-   do GitHub → Secrets → `DEPLOY_SSH_KEY`. Po udanym Deployu usuń na serwerze starą linijkę
-   (kończy się na `github-deploy`).
-5. **Kopie na Drive** — odbierz dostęp: konto Google → Bezpieczeństwo → połączone aplikacje →
-   rclone; potem sekcja 0.1 od nowa. Nowe hasła szyfrowania nie otworzą starych kopii, więc
-   **starą notatkę „rclone.conf” zostaw** na 40 dni.
-6. **Certyfikat** (`certs/`) — Cloudflare → SSL/TLS → Origin Server: nowy, wgraj, Deploy,
-   dopiero potem stary unieważnij.
-
-### 9.4 Wyciek danych osobowych: 72 godziny
-
-Zgłasza **szkoła** (administrator danych), nie autor strony. Autor ma jej powiedzieć od razu
-i dać fakty: co wyszło, ilu osób dotyczy, od kiedy do kiedy, co już zrobiono.
-
-- **Do UODO w ciągu 72 godzin od stwierdzenia** wycieku, chyba że ryzyko dla ludzi jest mało
-  prawdopodobne. Formularz: <https://www.biznes.gov.pl/pl/portal/ou889>, podpis profilem
-  zaufanym. Nie wiadomo jeszcze wszystkiego → zgłoszenie **wstępne**, resztę się uzupełnia.
-- **PESEL albo zdrowie dziecka = duże ryzyko**: szkoła zawiadamia też rodziców, prostym
-  językiem, co wyszło i co mogą zrobić (np. zastrzec PESEL).
-- Także wyciek, którego się nie zgłasza, szkoła opisuje u siebie: co się stało i dlaczego nie.
-
----
-
-## 10. Zdjęcie ma zniknąć naprawdę
+## 9. Zdjęcie ma zniknąć naprawdę
 
 Zdjęcie usunięte w panelu znika ze strony, ale **pod swoim adresem może być widoczne jeszcze
 do 30 dni**: trzyma je Cloudflare i pamięć pomniejszonych zdjęć na serwerze. Gdy ktoś prosi

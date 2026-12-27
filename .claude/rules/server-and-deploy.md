@@ -257,8 +257,9 @@ Since 27.12.2026 (audit).
   see. nginx would reload the old rules and Deploy would be green.
 - **The app's container has no root rights left and at most 256 processes**
   (`cap_drop`, `pids_limit`).
-- **An attack, a leak, a photo that must really disappear: `deploy/RESTORE.md`,
-  sections 9 and 10.**
+- **A photo that must really disappear: `deploy/RESTORE.md`, section 9.** The
+  runbook for incidents is Mateusz's private file, not in this public
+  repository — keep it that way.
 
 ---
 
