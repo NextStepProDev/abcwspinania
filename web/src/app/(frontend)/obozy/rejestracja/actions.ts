@@ -115,8 +115,10 @@ export async function submitRegistration(
     )
     const errors = validateRegistrationShared(shared)
     const childErrors: Record<number, RegistrationChildErrors> = {}
-    for (const { booking } of open) {
-      const e = validateRegistrationChild(children[booking.id]!)
+    for (const { booking, registration } of open) {
+      const e = validateRegistrationChild(children[booking.id]!, {
+        peselSaved: registration !== null,
+      })
       if (!isValid(e)) childErrors[booking.id] = e
     }
     if (!isValid(errors) || !isValid(childErrors)) {

@@ -59,7 +59,8 @@ RUN mkdir -p /app/.next/cache /app/uploads && chown -R node:node /app/.next /app
 
 USER node
 EXPOSE 3000
-# Health is measured on the home page — standalone has no separate endpoint.
+# `/healthz` asks the database (src/app/healthz/route.ts). The home page, asked
+# until 27.12.2026, answers from memory and says 200 without one.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]

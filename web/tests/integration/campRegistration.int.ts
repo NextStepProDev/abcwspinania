@@ -132,6 +132,44 @@ test('the form saves once, corrects in place, and puts the birth date on the boo
   assert.ok(booking.registeredAt)
 })
 
+test('a correction without the PESEL keeps the saved number and the birth date', async () => {
+  const { child } = await signUp('regkeep', 'Zosia')
+  const blank = { ...childForm, pesel: '', medications: 'Ventolin' }
+  await assert.rejects(fill(child.registrationToken!, blank), 'the first form needs the number')
+  assert.equal((await registrationsOf(child.booking.id)).length, 0)
+
+  await fill(child.registrationToken!)
+  await fill(child.registrationToken!, blank)
+  const [row] = await registrationsOf(child.booking.id)
+  assert.equal(row!.pesel, childForm.pesel)
+  assert.equal(row!.medications, 'Ventolin')
+  const booking = await payload.findByID({
+    collection: 'bookings',
+    id: child.booking.id,
+    depth: 0,
+    overrideAccess: true,
+  })
+  assert.equal(booking.childBirthDate, '2015-03-07T12:00:00.000Z')
+})
+
+test('the page behind the link shows the ending of the PESEL, never the number', async () => {
+  const { child } = await signUp('regmask', 'Zosia')
+  await fill(child.registrationToken!)
+  const page = await http(`/obozy/rejestracja?token=${child.registrationToken}`)
+  assert.equal(page.status, 200)
+  const html = await page.text()
+  assert.doesNotMatch(html, new RegExp(childForm.pesel))
+  assert.match(html, /kończy się na 1232/)
+  assert.match(html, /Orzechy/, 'the health answers stay, to be corrected')
+})
+
+test('/healthz says yes when the database answers, and nothing more', async () => {
+  const answer = await http('/healthz')
+  assert.equal(answer.status, 200)
+  assert.equal(answer.headers.get('cache-control'), 'no-store')
+  assert.equal(await answer.text(), 'ok\n')
+})
+
 test('the health data is the school’s only: no form for a participant or a visitor', async () => {
   const anonymous = await http('/api/camp-registrations')
   assert.equal(anonymous.status, 403)

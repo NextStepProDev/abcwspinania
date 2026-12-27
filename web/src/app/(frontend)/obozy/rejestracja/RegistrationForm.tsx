@@ -46,13 +46,16 @@ function answersOf(form: HTMLFormElement): string {
 
 // The server's rules, shown live (lib/pesel.ts, lib/validation.ts).
 const peselRule = (v: string) => checkPesel(v.replace(/\s+/g, ''))
+// On a correction an empty field keeps the saved number.
+const savedPeselRule = (v: string) => (v.trim() ? peselRule(v) : undefined)
 
 /** One child in the form, with the answers saved before (when the parent comes back). */
 export interface RegistrationFormChild {
   id: number
   name: string
   saved: {
-    pesel: string
+    /** The last four digits — the page never gets the whole number. */
+    peselEnding: string
     height: string
     allergies: string
     medications: string
@@ -263,10 +266,14 @@ export function RegistrationForm({
                 id={`${id}-${f('pesel')}`}
                 name={f('pesel')}
                 label="PESEL"
-                required
-                hint="Do umowy i ubezpieczenia. Datę urodzenia odczytamy z niego."
-                defaultValue={text(f('pesel'), child.saved?.pesel)}
-                validate={peselRule}
+                required={!child.saved}
+                hint={
+                  child.saved
+                    ? `Zapisany numer kończy się na ${child.saved.peselEnding}. Wpisz cały tylko wtedy, gdy trzeba go poprawić.`
+                    : 'Do umowy i ubezpieczenia. Datę urodzenia odczytamy z niego.'
+                }
+                defaultValue={text(f('pesel'), undefined)}
+                validate={child.saved ? savedPeselRule : peselRule}
                 error={errors?.pesel}
               />
               <TextField

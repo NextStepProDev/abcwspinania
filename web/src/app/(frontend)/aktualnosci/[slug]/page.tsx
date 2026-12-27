@@ -10,6 +10,7 @@ import {
   tableOfContents,
   originalSource,
 } from '@/lib/format'
+import { polishDate } from '@/lib/polishDay'
 import { pageMetadata } from '@/lib/seo'
 import { jsonLd } from '@/lib/schema'
 import { SITE_URL, BRAND } from '@/lib/site'
@@ -103,7 +104,9 @@ export default async function PostPage({ params }: Props) {
                 <span aria-hidden="true">·</span>
               </>
             )}
-            <time dateTime={post.publishedAt.slice(0, 10)}>{formatDate(post.publishedAt)}</time>
+            <time dateTime={polishDate(new Date(post.publishedAt))}>
+              {formatDate(post.publishedAt)}
+            </time>
             <span aria-hidden="true">·</span>
             <span>{readingTime(post.content)} min czytania</span>
           </div>

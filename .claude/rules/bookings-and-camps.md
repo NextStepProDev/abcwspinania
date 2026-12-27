@@ -237,7 +237,8 @@ The whole path works without an account; an account for those who want one.
   to the activities (required), GDPR consent to the child's data and health.
   Works until the camp's start day — the parent comes back with the same link
   and corrects (medication in February vs in July); closed for the waiting list
-  and cancellation. "Zapisz zmiany" on a correction is inactive until the
+  and cancellation. A saved PESEL comes back as its last four digits, and an
+  empty field keeps it (rule 38). "Zapisz zmiany" on a correction is inactive until the
   answers differ from the saved ones (since 24.10.2026, `answersOf` — like
   "Zapisz" in Moje konto); without JS it stays active so the form can be sent.
   Logic: `lib/campRegistration.ts`.

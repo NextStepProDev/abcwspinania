@@ -180,6 +180,7 @@ export function registrationOpen(
 }
 
 export interface RegistrationChildInput {
+  /** Empty on a correction: the saved number stays (`maskPesel`). */
   pesel: string
   heightCm: number
   allergies: string
@@ -249,7 +250,6 @@ export async function saveRegistration(
       const child = input.children[booking.id]!
       const data = {
         booking: booking.id,
-        pesel: child.pesel.trim(),
         heightCm: child.heightCm,
         allergies: child.allergies.trim() || null,
         medications: child.medications.trim() || null,
@@ -259,19 +259,26 @@ export async function saveRegistration(
         consentText: campRegistrationConsentForStorage(),
         consentDate: now,
       }
+      const pesel = child.pesel.trim()
       const row = existing.find((r) => idOf(r.booking) === booking.id)
       if (row) {
         await payload.update({
           collection: 'camp-registrations',
           id: row.id,
-          data,
+          data: pesel ? { ...data, pesel } : data,
           overrideAccess: true,
           req,
         })
       } else {
-        await payload.create({ collection: 'camp-registrations', data, overrideAccess: true, req })
+        // An empty number here fails the save: the field is required.
+        await payload.create({
+          collection: 'camp-registrations',
+          data: { ...data, pesel },
+          overrideAccess: true,
+          req,
+        })
       }
-      const birthDate = peselBirthDate(child.pesel)
+      const birthDate = peselBirthDate(pesel)
       saved.push(
         await payload.update({
           collection: 'bookings',

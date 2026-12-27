@@ -192,7 +192,7 @@ function CampCard({ camp }: { camp: Awaited<ReturnType<typeof getCamps>>[number]
           )}
           {camp.maxGroupSize && (
             <li>
-              groups do {camp.maxGroupSize} {pluralPl(camp.maxGroupSize, 'osoby', 'osób', 'osób')}
+              grupy do {camp.maxGroupSize} {pluralPl(camp.maxGroupSize, 'osoby', 'osób', 'osób')}
             </li>
           )}
         </ul>
