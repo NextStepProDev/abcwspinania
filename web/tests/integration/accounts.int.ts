@@ -417,3 +417,105 @@ test('the emailed reset link holds the minimum password length: 12 in the panel,
     assert.ok((await reset('x'.repeat(min))).user, `${collection}: long enough refused`)
   }
 })
+
+test('a participant’s new address: unconfirmed, logged out, the old links dead, bookings moved', async () => {
+  const customer = await makeCustomer('moving')
+  const course = await makeCourse()
+  const session = await makeSession(course.id)
+  const booking = await makeBooking(session.id, 'moving', { customer: customer.id })
+  const reset = await payload.forgotPassword({
+    collection: 'customers',
+    data: { email: customer.email },
+    disableEmail: true,
+  })
+  const address = email('moved')
+  // Booked by a stranger or by the person, without an account: not theirs yet.
+  const other = await makeBooking(session.id, 'moved')
+  outbox.length = 0
+  await payload.update({
+    collection: 'customers',
+    id: customer.id,
+    data: { email: address, _verified: true },
+    overrideAccess: true,
+  })
+  const row = (await payload.db.findOne({
+    collection: 'customers',
+    where: { id: { equals: customer.id } },
+  })) as { _verified?: boolean; sessions?: unknown[]; _verificationToken?: string }
+  assert.equal(row._verified, false)
+  assert.equal(row.sessions?.length ?? 0, 0)
+  assert.ok(row._verificationToken)
+  await assert.rejects(
+    payload.resetPassword({
+      collection: 'customers',
+      data: { token: reset!, password: 'x'.repeat(12) },
+      overrideAccess: true,
+    }),
+    'the link sent to the old address still sets a password',
+  )
+  assert.deepEqual(
+    outbox.map((m) => m.to),
+    [address],
+  )
+  assert.match(outbox[0].text, new RegExp(row._verificationToken!))
+  const read = (id: number) =>
+    payload.findByID({ collection: 'bookings', id, depth: 0, overrideAccess: true })
+  const moved = await read(booking.id)
+  assert.equal(moved.email, address)
+  assert.equal(moved.customer, customer.id)
+  assert.equal((await read(other.id)).customer ?? null, null)
+
+  // Anything else changed leaves the account as it was.
+  await payload.db.updateOne({
+    collection: 'customers',
+    id: customer.id,
+    data: { _verified: true },
+  })
+  const same = await payload.update({
+    collection: 'customers',
+    id: customer.id,
+    data: { language: 'en' },
+    overrideAccess: true,
+  })
+  assert.equal(same._verified, true)
+})
+
+test('a panel reset link dies with a change of the address or the password', async () => {
+  for (const [name, data] of [
+    ['address', { email: email('admin-moved') }],
+    ['password', { password: 'another-long-password' }],
+  ] as const) {
+    const admin = await makeAdmin()
+    const token = await payload.forgotPassword({
+      collection: 'users',
+      data: { email: admin.email },
+      disableEmail: true,
+    })
+    await payload.update({ collection: 'users', id: admin.id, data, overrideAccess: true })
+    await assert.rejects(
+      payload.resetPassword({
+        collection: 'users',
+        data: { token: token!, password: 'x'.repeat(12) },
+        overrideAccess: true,
+      }),
+      `the link outlived a new ${name}`,
+    )
+  }
+})
+
+test('a new panel account is announced to the others', async () => {
+  const admin = await makeAdmin()
+  outbox.length = 0
+  const address = email('newpanel')
+  const user = await payload.findByID({ collection: 'users', id: admin.id, overrideAccess: true })
+  const created = await payload.create({
+    collection: 'users',
+    data: { email: address, password: 'integration-test-password' },
+    user: { ...user, collection: 'users' },
+    overrideAccess: true,
+  })
+  cleanup(() => payload.delete({ collection: 'users', id: created.id, overrideAccess: true }))
+  const mail = outbox.find((m) => m.to === admin.email)
+  assert.match(mail?.text ?? '', new RegExp(address))
+  assert.ok(!outbox.some((m) => m.to === address))
+})

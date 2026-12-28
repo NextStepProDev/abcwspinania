@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { visitorKey } from '@/lib/actionLimit'
 import { countLastDay, DAY_MS } from '@/lib/rateLimit'
 
 /**
@@ -18,7 +19,10 @@ import { countLastDay, DAY_MS } from '@/lib/rateLimit'
  * school itself can eat into the 100: a broadcast to people booked on
  * something is counted but never held back (`NEWSLETTER_DAILY`). Inside
  * the shared part each kind has a ceiling of its own, so a flood of one (say
- * the newsletter form) does not close the others.
+ * the newsletter form) does not close the others — and each visitor has
+ * `VISITOR_DAILY` of them all: without it one person, inside the ten attempts
+ * a minute, took a whole ceiling, and nobody else got a new password that day
+ * (audit, 29.12.2026).
  *
  * Counted in any 24 hours, not by calendar day: when Brevo's day turns does
  * not matter then. In process memory, on `globalThis`, for the reason given in
@@ -44,6 +48,12 @@ export const MAIL_CEILINGS = {
   panel: 20,
 } as const
 
+/**
+ * Emails of all these kinds one visitor (one address) may cause in 24 hours.
+ * An ordinary one causes two or three: a confirmation, a lost password.
+ */
+export const VISITOR_DAILY = 10
+
 export type BudgetKind = keyof typeof MAIL_CEILINGS
 
 type Req = Partial<PayloadRequest>
@@ -61,11 +71,29 @@ export const NEWSLETTER_DAILY = 150
 
 const store = globalThis as typeof globalThis & {
   __mailsSent?: Partial<Record<BudgetKind, number[]>>
+  __mailsByVisitor?: Map<string, number[]>
 }
 
 function sentBy(kind: BudgetKind): number[] {
   store.__mailsSent ??= {}
   return (store.__mailsSent[kind] ??= [])
+}
+
+/** Above this many visitors, those whose day has passed are dropped. */
+const PRUNE_ABOVE = 5000
+
+function sentFor(visitor: string, now: number): number[] {
+  const visitors = (store.__mailsByVisitor ??= new Map())
+  if (visitors.size > PRUNE_ABOVE)
+    for (const [key, times] of visitors) if (!countLastDay(times, now)) visitors.delete(key)
+  const times = visitors.get(visitor) ?? []
+  visitors.set(visitor, times)
+  return times
+}
+
+/** Whose allowance an email comes from; null: nobody's — the school in the panel, a test. */
+async function payer(req?: Req): Promise<string | null> {
+  return req?.user?.collection === 'users' ? null : visitorKey()
 }
 
 function sentByVisitors(now: number): number {
@@ -85,9 +113,10 @@ async function broadcastsSent(payload: Payload, now: number, req?: Req): Promise
   return totalDocs
 }
 
-function fits(kind: BudgetKind, broadcasts: number): boolean {
+function fits(kind: BudgetKind, broadcasts: number, visitor: string | null): boolean {
   const now = Date.now()
   return (
+    (visitor === null || countLastDay(sentFor(visitor, now), now) < VISITOR_DAILY) &&
     countLastDay(sentBy(kind), now) < MAIL_CEILINGS[kind] &&
     sentByVisitors(now) + broadcasts < SHARED_DAILY
   )
@@ -100,28 +129,41 @@ function fits(kind: BudgetKind, broadcasts: number): boolean {
  * database connection and must not wait for a second one (CLAUDE.md, rule 33).
  */
 export async function mailLeft(payload: Payload, kind: BudgetKind, req?: Req): Promise<boolean> {
-  return fits(kind, await broadcastsSent(payload, Date.now(), req))
+  const visitor = await payer(req)
+  return fits(kind, await broadcastsSent(payload, Date.now(), req), visitor)
 }
 
-/** Counts an email about to go out, when `mailLeft` was asked before. */
-export function countMail(kind: BudgetKind): void {
-  sentBy(kind).push(Date.now())
+/** Counts an email about to go out, when `mailLeft` was asked before. `visitor`: `visitorKey()`. */
+export function countMail(kind: BudgetKind, visitor: string | null = null): void {
+  const now = Date.now()
+  sentBy(kind).push(now)
+  if (visitor !== null) sentFor(visitor, now).push(now)
 }
 
 /**
  * Takes one email of this kind. False = do not send it: the ceiling is
- * reached. The refusal is logged; what the person sees is the caller's
+ * reached, or this visitor's own share. The refusal is logged; what the person sees is the caller's
  * matter — never an answer that depends on whose address was typed.
  */
 export async function takeMail(payload: Payload, kind: BudgetKind, req?: Req): Promise<boolean> {
+  return takeMailFor(await payer(req), payload, kind, req)
+}
+
+/** `takeMail` for a known visitor — apart, so the tests can name one. */
+export async function takeMailFor(
+  visitor: string | null,
+  payload: Payload,
+  kind: BudgetKind,
+  req?: Req,
+): Promise<boolean> {
   const broadcasts = await broadcastsSent(payload, Date.now(), req)
   // No `await` between the check and the count: two requests at the same
   // moment must not both take the last one.
-  if (fits(kind, broadcasts)) {
-    countMail(kind)
+  if (fits(kind, broadcasts, visitor)) {
+    countMail(kind, visitor)
     return true
   }
-  payload.logger.warn(`Email (${kind}) not sent: today's share of the daily limit is used up`)
+  payload.logger.warn(`Email (${kind}) not sent: today's share, or this visitor's, is used up`)
   return false
 }
 
@@ -153,4 +195,5 @@ export async function newsletterRoom(
 /** Tests only: a fresh day. */
 export function forgetSentMail(): void {
   store.__mailsSent = {}
+  store.__mailsByVisitor = undefined
 }

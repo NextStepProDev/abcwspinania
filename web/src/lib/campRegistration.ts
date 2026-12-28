@@ -46,6 +46,7 @@ import {
   paymentDetails,
 } from '@/lib/campPayment'
 import {
+  CAMP_HEALTH_RETENTION_MONTHS,
   depositReminderWhere,
   expiredRegistrationsWhere,
   registrationReminderWhere,
@@ -116,6 +117,17 @@ async function bookingsWithToken(payload: Payload, token: string, req?: Req): Pr
 }
 
 /**
+ * The link ends with the form's data, a month after the camp. Until 29.12.2026
+ * it gave out the contract — the parent's address and phone — for as long as
+ * the booking lived: years. The school has the contract in the panel.
+ */
+function linkExpired(session: Pick<Session, 'startDate' | 'endDate'>, now = new Date()): boolean {
+  const until = new Date(session.endDate ?? session.startDate)
+  until.setUTCMonth(until.getUTCMonth() + CAMP_HEALTH_RETENTION_MONTHS)
+  return until < now
+}
+
+/**
  * The sign-up behind a registration link, with its session and any forms
  * already sent — or null for a token that matches nothing. Only camp
  * bookings carry a token. The session is read without its `bookings` join
@@ -138,7 +150,7 @@ export async function findByToken(
       overrideAccess: true,
     })
     .catch(() => null)
-  if (!session) return null
+  if (!session || linkExpired(session)) return null
   const { docs: registrations } = await payload.find({
     collection: 'camp-registrations',
     where: { booking: { in: bookings.map((b) => b.id) } },
@@ -168,19 +180,22 @@ export function openChildren(ctx: RegistrationContext): RegistrationChild[] {
  * What the link may do now. Open from the sign-up until the camp starts — the
  * parent may correct the medication the week before (the reason for the
  * form's timing). Closed once it has started (the paper card rules then);
- * with no child left to fill in, it says why — cancelled, or waiting.
+ * with no child left to fill in, it says why — cancelled, or waiting. A turnus
+ * the school called off concludes no contract, although its bookings keep
+ * their status.
  */
 export function registrationOpen(
   ctx: RegistrationContext,
   now = new Date(),
-): 'open' | 'started' | 'cancelled' | 'waitlist' {
+): 'open' | 'called-off' | 'started' | 'cancelled' | 'waitlist' {
+  if (ctx.session.status === 'cancelled') return 'called-off'
   if (Date.parse(ctx.session.startDate) <= now.getTime()) return 'started'
   if (openChildren(ctx).length > 0) return 'open'
   return ctx.children.some((c) => c.booking.status === 'waitlist') ? 'waitlist' : 'cancelled'
 }
 
 export interface RegistrationChildInput {
-  /** Empty on a correction: the saved number stays (`maskPesel`). */
+  /** Empty on a correction: the saved number stays (rule 38). */
   pesel: string
   heightCm: number
   allergies: string
@@ -540,7 +555,8 @@ export async function sendRegistrationEmails(
  *
  * Written through the database adapter: the token field is hidden, and a
  * save through the collection would run its hooks again from inside one of
- * them. Returns false when there is nobody to write to.
+ * them. Returns false when there is nobody to write to, or the turnus is
+ * called off.
  */
 export async function sendRegistrationLink(
   payload: Payload,
@@ -572,6 +588,7 @@ export async function sendRegistrationLink(
         })
         .catch(() => null)
     : null
+  if (session?.status === 'cancelled') return false
   const now = new Date().toISOString()
   for (const member of group) {
     await payload.db.updateOne({
@@ -868,6 +885,11 @@ export async function registrationLinkHandler(req: PayloadRequest): Promise<Resp
       { status: 400 },
     )
   }
-  await sendRegistrationLink(req.payload, id, 'again')
+  if (!(await sendRegistrationLink(req.payload, id, 'again'))) {
+    return Response.json(
+      { error: 'Ten termin jest odwołany — formularz jest zamknięty.' },
+      { status: 400 },
+    )
+  }
   return Response.json({ ok: true, email: booking.email })
 }

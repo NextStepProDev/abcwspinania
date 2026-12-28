@@ -285,7 +285,7 @@
   <p>Kliknięcie w imię i nazwisko na liście otwiera cały zapis: dane kontaktowe, uwagi kursanta i pole <b>Notatki szkoły</b> — tam zapiszesz cokolwiek dla siebie (kursant tego nie widzi). Po zmianach kliknij <span class="ui">Zapisz</span> w prawym górnym rogu.</p>
   <figure><img src="instrukcja-zapisy/zapis-otwarty.jpg" alt=""><figcaption>Zapis otwarty w panelu.</figcaption></figure>
   <div class="box warn"><strong>W otwartym zapisie panel NIE pyta.</strong>
-  Jeśli zmienisz tam status na taki, który wysyła maila, mail wyjdzie po kliknięciu <span class="ui">Zapisz</span>. Zmiana innych pól (notatki, telefon, uwagi, adres e-mail) nie wysyła niczego.</div>
+  Jeśli zmienisz tam status na taki, który wysyła maila, mail wyjdzie po kliknięciu <span class="ui">Zapisz</span>. Zmiana notatek, telefonu albo uwag nie wysyła niczego. Zmiana <b>adresu e-mail</b> w zapisie na obóz wysyła na nowy adres nowy link do formularza (stary przestaje działać).</div>
   <div class="box do"><strong>Przeniesienie na inny termin.</strong>
   W otwartym zapisie możesz zmienić pole <b>Termin</b> i <span class="ui">Zapisz</span>. Miejsca przeliczą się na obu terminach. Kursant <b>nie</b> dostaje o tym maila — powiedz mu sam.</div>
 </section>
@@ -436,7 +436,7 @@
     <tr><td>Raz dla całego zgłoszenia</td><td>adres rodzica (ulica, kod, miejscowość — do umowy i faktury), „Potrzebuję faktury” (a pod nim „Na firmę”: nazwa, NIP, adres firmy), zgoda na udział dziecka w zajęciach, zgoda na przetwarzanie danych i zdrowia dziecka</td></tr>
   </table>
   <p>Formularz sprawdza PESEL i NIP (cyfrę kontrolną) — literówka nie przejdzie. Bez wyboru przy zdjęciach albo bez zgód formularz się nie wyśle, a wpisane dane zostają.</p>
-  <p><b>Zapisany PESEL jest w formularzu zakryty.</b> Link działa bez logowania, więc gdyby trafił w obce ręce, nikt nie odczyta z niego numeru. Rodzic, który wraca coś poprawić, widzi pod pustym polem tylko „Zapisany numer kończy się na …” i cztery ostatnie cyfry. Puste pole zostawia numer bez zmian; żeby go poprawić, wpisuje cały od nowa. Ty widzisz pełny PESEL w panelu, tak jak dotąd.</p>
+  <p><b>Zapisany PESEL jest w formularzu zakryty.</b> Link działa bez logowania, więc gdyby trafił w obce ręce, nikt nie odczyta z niego numeru. Rodzic, który wraca coś poprawić, widzi puste pole i napis „Numer jest już zapisany”. Puste pole zostawia numer bez zmian; żeby go poprawić, wpisuje cały od nowa. Ty widzisz pełny PESEL w panelu, tak jak dotąd.</p>
   <div class="box warn"><strong>Pytanie do Ciebie: dziecko bez PESEL-u.</strong>
   Nie wiem, na ile to realny problem. Czy zdarza się, że dziecko nie ma PESEL-u — np. cudzoziemiec? Dziś taki rodzic nie dokończy zapisu: krótki zapis na stronie przejdzie i dziecko dostanie miejsce, ale <b>formularz rejestracyjny nie wyśle się bez poprawnego PESEL-u</b>. Z PESEL-u strona liczy datę urodzenia, a bez wysłanego formularza nie wychodzi umowa ani dane do przelewu zaliczki. Datę urodzenia możesz wpisać ręcznie w zapisie dziecka, ale formularza w jego imieniu nie dokończysz. Jeśli to skrajny przypadek, który wystarczy załatwić telefonem, nic nie zmieniamy. Jeśli może się zdarzać — dopiszemy w formularzu drugą drogę (data urodzenia i numer paszportu zamiast PESEL-u). Daj znać, co wolisz.</div>
   <h3>Do kiedy działa</h3>
@@ -746,8 +746,12 @@
     <li><b>Kursant może sam usunąć konto</b> (Moje konto → Usuń konto, z hasłem). Dostaje mail <span class="subj">„Konto usunięte”</span>. Jego zapisy — na kursy i obozy — zostają u Ciebie, już bez konta; <b>usunięcie konta nie odwołuje zapisu</b> i nie zwalnia miejsca. Jeśli kiedyś założy konto na ten sam adres, stare zapisy przypną się znowu.</li>
   </ul>
   <figure class="narrow"><img src="instrukcja-zapisy/konto.jpg" alt="" style="width:60%"><figcaption>Moje konto — zapisy, dane i język maili.</figcaption></figure>
-  <div class="box warn"><strong>Zmiana adresu e-mail w panelu.</strong> Adres jest zapisany osobno w każdym zapisie i osobno w koncie (<span class="ui">Uczestnicy</span>). Zmiana w jednym miejscu <b>nie zmienia</b> drugiego — jeśli rodzic albo kursant prosi o nowy adres, popraw go w koncie i w każdym jego zapisie. Panel nie wyśle przy tym żadnego maila i nie sprawdzi, czy nowy adres jest prawdziwy, więc wpisz go dokładnie.<br>
-  Przykład: rodzic dzwoni, że zmienił adres ze „stary@” na „nowy@”. Jeśli zmienisz go tylko w koncie, konto będzie miało „nowy@”, ale jego zapisy dalej „stary@” — maile o zapisach (zaliczka, umowa) pójdą na stary adres. Jeśli zmienisz go tylko w zapisie, będzie odwrotnie: maile o zapisie pójdą na nowy adres, a maile o koncie (link do nowego hasła, potwierdzenie konta) dalej na stary — i rodzic, który już go nie używa, nie zresetuje sobie hasła.</div>
+  <div class="box warn"><strong>Zmiana adresu e-mail w panelu.</strong> Wpisz nowy adres dokładnie: od tej chwili stare linki przestają działać, a maile idą na nowy.
+  <ul>
+    <li><b>Ktoś ma konto</b> → zmień adres w koncie (<span class="ui">Uczestnicy</span>). Jego nadchodzące zapisy przejdą na nowy adres same. Osoba dostanie na nowy adres mail <span class="subj">„Potwierdź adres e-mail”</span> i musi kliknąć link w ciągu 7 dni — do tego czasu się nie zaloguje, a niepotwierdzone konto usunie się samo (zapisy zostaną).</li>
+    <li><b>Zapis bez konta</b> → zmień adres w zapisie. Przy obozie zmieni się od razu całemu rodzeństwu z tego zgłoszenia, a rodzic dostanie na nowy adres nowy link do formularza.</li>
+    <li><b>Zapis przypięty do konta z innym adresem</b> po zmianie odłączy się od tego konta — inaczej właściciel starego adresu dalej by go widział.</li>
+  </ul></div>
 </section>
 
 <section>
@@ -890,6 +894,8 @@
     <tr><td>Na stronie przybyło dużo zapisów naraz: ponad 15 miejsc w godzinę albo ponad 30 w dobę (raz na dobę)</td><td>biuro</td><td>„Dużo zapisów naraz — sprawdź, czy są prawdziwe” z linkiem do listy. Po ogłoszeniu nowego terminu to normalne; wymyślone zapisy <b>usuń</b> — miejsca wrócą, nikt nie dostanie maila</td></tr>
     <tr><td>Wiadomość z formularza kontaktowego</td><td>biuro</td><td>„Nowa wiadomość: [osoba] — [temat]” (osoba pisząca — nic)</td></tr>
     <tr><td>Zmiana hasła albo adresu konta panelu</td><td>właściciel konta (przy adresie — stary i nowy adres)</td><td>„Zmieniono hasło / adres e-mail do panelu — ABC Wspinania”</td></tr>
+    <tr><td>Nowe konto panelu</td><td>pozostałe konta panelu</td><td>„Nowe konto w panelu — ABC Wspinania” (kto je założył i kiedy)</td></tr>
+    <tr><td>Zmiana adresu e-mail uczestnika w panelu</td><td>osoba (nowy adres)</td><td>„Potwierdź adres e-mail — ABC Wspinania”; przy zapisie na obóz także nowy link do formularza</td></tr>
     <tr><td>„Nie pamiętasz hasła?” w panelu</td><td>konto panelu</td><td>link do ustawienia nowego hasła panelu</td></tr>
     <tr><td>Kopia albo usunięcie danych osoby (RODO)</td><td>—</td><td class="none">nic (kopię wysyłasz sam)</td></tr>
     <tr><td>Automatyczne usuwanie i anonimizacja danych</td><td>—</td><td class="none">nic</td></tr>

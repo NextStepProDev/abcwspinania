@@ -12,6 +12,8 @@ import {
   newsletterRoom,
   SHARED_DAILY,
   takeMail,
+  takeMailFor,
+  VISITOR_DAILY,
   type BudgetKind,
 } from '@/lib/mailBudget'
 
@@ -37,6 +39,16 @@ test('one kind used up does not close the others', async () => {
   assert.equal(await takeAll(payload, 'newsletter'), MAIL_CEILINGS.newsletter)
   assert.equal(await mailLeft(payload, 'newsletter'), false)
   assert.equal(await takeMail(payload, 'password'), true)
+})
+
+test('one visitor cannot take a whole ceiling, of one kind or of several', async () => {
+  const payload = database()
+  let taken = 0
+  for (let i = 0; i < 100; i++)
+    if (await takeMailFor('1.2.3.4', payload, i % 2 ? 'password' : 'account')) taken += 1
+  assert.equal(taken, VISITOR_DAILY)
+  assert.ok(VISITOR_DAILY < Math.min(...Object.values(MAIL_CEILINGS)))
+  assert.equal(await takeMailFor('5.6.7.8', payload, 'password'), true, 'others go on')
 })
 
 test('all kinds and the broadcasts together leave a hundred for bookings', async () => {

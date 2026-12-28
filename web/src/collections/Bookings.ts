@@ -15,6 +15,7 @@ import {
   type BookingStatus,
 } from '../lib/bookings'
 import { BOOKINGS_DESCRIPTION } from '../lib/bookingsList'
+import { followNewAddress, takeOwedLink } from '../lib/addressChange'
 import { idOf, recordEmailIssue, recountSession, sendStatusEmail } from '../lib/bookingEffects'
 import { LANGUAGE_OPTIONS_FOR_PAYLOAD } from '../lib/email/language'
 import {
@@ -182,6 +183,11 @@ export const Bookings: CollectionConfig = {
         if (typeof data.email === 'string') data.email = data.email.trim().toLowerCase() || null
         return data
       },
+      // A new address: the old one's link and account stop opening the booking.
+      async ({ data, originalDoc, operation, req }) => {
+        if (operation === 'update') await followNewAddress(data, originalDoc, req)
+        return data
+      },
       // The list label: "Ola Nowak · 4–9 maj 2027 · Kurs PZA", from the
       // session's own label — without it the panel would list bare ids.
       async ({ data, req, originalDoc }) => {
@@ -225,6 +231,19 @@ export const Bookings: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req, context }) => {
+        // The address changed and the old link died with it: the new address
+        // gets the new one, while the form can still be filled in.
+        if (
+          operation === 'update' &&
+          takeOwedLink(doc.id, req) &&
+          doc.status !== 'cancelled' &&
+          doc.status !== 'waitlist' &&
+          Date.parse(doc.sessionStart ?? '') > Date.now()
+        ) {
+          await sendRegistrationLink(req.payload, doc.id, 'again', req).catch((error) =>
+            req.payload.logger.error({ err: error }, 'Failed to send the registration link'),
+          )
+        }
         // A note about a failed email (`recordEmailIssue`) changes nothing to count.
         if (context.skipRecount) return doc
         const sessionId = idOf(doc.session)
@@ -416,7 +435,7 @@ export const Bookings: CollectionConfig = {
           admin: {
             width: '50%',
             description:
-              'Można pominąć przy zapisie telefonicznym — wtedy ta osoba nie dostaje maili ani wysyłek.',
+              'Można pominąć przy zapisie telefonicznym — wtedy ta osoba nie dostaje maili ani wysyłek. Zmiana adresu przy obozie zmienia go całemu rodzeństwu z tego zgłoszenia: stary link do formularza przestaje działać, a nowy idzie od razu na nowy adres.',
           },
         },
         {

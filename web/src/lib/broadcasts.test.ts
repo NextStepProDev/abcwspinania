@@ -143,6 +143,13 @@ test('a refused address fails alone; network and server errors are retried', () 
     classifySendError(new Error('Brevo refused the email: 400 {"message":"email is not valid"}')),
     'recipient',
   )
+  // Brevo repeats the address: a word in it is not a limit of ours.
+  assert.equal(
+    classifySendError(
+      new Error('Brevo refused the email: 400 {"message":"limit@credit.example is not valid"}'),
+    ),
+    'recipient',
+  )
   assert.equal(classifySendError(new Error('Brevo refused the email: 502 Bad gateway')), 'retry')
   assert.equal(classifySendError(new Error('fetch failed')), 'retry')
   assert.equal(

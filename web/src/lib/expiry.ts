@@ -223,6 +223,7 @@ export function registrationReminderWhere(now: Date, days = REGISTRATION_REMINDE
       { registrationReminderAt: { exists: false } },
       { registrationSentAt: { less_than: cutoff } },
       { 'session.startDate': { greater_than: now.toISOString() } },
+      { 'session.status': { not_equals: 'cancelled' } },
     ],
   }
 }
@@ -243,6 +244,7 @@ export function depositReminderWhere(now: Date): Where {
       { depositDueAt: { less_than: now.toISOString() } },
       { depositReminderAt: { exists: false } },
       { 'session.startDate': { greater_than: now.toISOString() } },
+      { 'session.status': { not_equals: 'cancelled' } },
     ],
   }
 }

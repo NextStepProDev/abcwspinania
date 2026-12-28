@@ -387,3 +387,11 @@ test('many bookings at once: one email a day to the school, and nothing is block
     forgetBookingLimits()
   })
 })
+
+test('newsletter form: many sign-ups of one address at once are one email', async () => {
+  await withSchool(async () => {
+    const address = email('nl-burst')
+    await Promise.all(Array.from({ length: 8 }, () => subscribe(payload, address, 'pl')))
+    assert.equal(outbox.filter((m) => m.to === address).length, 1)
+  })
+})

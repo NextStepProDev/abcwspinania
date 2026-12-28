@@ -121,7 +121,8 @@ test('the registration reminder goes once, to a parent with a place and no form 
   assert.match(where, /"registrationSentAt":\{"less_than":"2027-05-06T12:00:00.000Z"\}/)
   assert.match(where, /"registeredAt":\{"exists":false\}/)
   assert.match(where, /"registrationReminderAt":\{"exists":false\}/)
-  assert.doesNotMatch(where, /waitlist|cancelled/)
+  assert.doesNotMatch(where, /waitlist|"in":[^\]]*cancelled/)
+  assert.match(where, /"session.status":\{"not_equals":"cancelled"\}/)
 })
 
 test('the daily sweep runs at 8:00 in Poland — later the same morning', () => {

@@ -28,16 +28,6 @@ export function peselBirthDate(raw: string): string | null {
   return `${year}-${pad(month)}-${pad(dd)}`
 }
 
-/**
- * The last four digits — all the registration form shows of a saved PESEL
- * (decided 26.12.2026). The form opens from a link in an email, with no login:
- * whoever holds the link may correct an answer, not read the number. The birth
- * date is in the first six digits, so the ending gives away none of it.
- */
-export function maskPesel(raw: string): string {
-  return raw.trim().slice(-4)
-}
-
 /** The form's message for a PESEL that cannot be right, or undefined. */
 export function checkPesel(raw: string): string | undefined {
   const pesel = raw.trim()

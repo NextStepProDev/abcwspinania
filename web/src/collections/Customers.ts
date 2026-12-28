@@ -1,6 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
 import { adminOrSelf, isAdmin } from '../lib/access'
+import { sendVerificationLink } from '../lib/accountEmails'
+import { moveUpcomingBookings } from '../lib/addressChange'
 import { LANGUAGE_OPTIONS_FOR_PAYLOAD, type EmailLanguage } from '../lib/email/language'
 import { tokenLink } from '../lib/email/links'
 import { resetPasswordEmail, verifyAccountEmail } from '../lib/email/templates'
@@ -63,7 +65,7 @@ export const Customers: CollectionConfig = {
     defaultColumns: ['email', 'firstName', 'lastName', '_verified', 'createdAt'],
     group: 'Zapisy',
     description:
-      'Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc.',
+      'Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i musi kliknąć go w ciągu 7 dni; nadchodzące zapisy przechodzą na nowy adres same.',
     // "Dane osoby" — a copy of a person's data, or its erasure (`lib/personErasure.ts`).
     components: { beforeList: ['/components/admin/ErasePersonPanel#ErasePersonPanel'] },
   },
@@ -113,7 +115,39 @@ export const Customers: CollectionConfig = {
     delete: isAdmin,
   },
   // The site's form checks this itself; the hook covers any other way in.
-  hooks: { beforeOperation: [minimumOnReset('customers', PASSWORD_MIN)] },
+  hooks: {
+    beforeOperation: [minimumOnReset('customers', PASSWORD_MIN)],
+    // A new address (only the school can set one) is not proven yet, and the
+    // old one must stop working (audit, 29.12.2026): a reset link sent to it
+    // still took the account over, a login lasted on, and the next login
+    // claimed the NEW address's bookings. So: unconfirmed, logged out, the
+    // links dead — and a confirmation link to the new address.
+    beforeChange: [
+      ({ data, operation, originalDoc }) => {
+        if (operation !== 'update' || !data.email || data.email === originalDoc?.email) return data
+        return {
+          ...data,
+          _verified: false,
+          _verificationToken: null,
+          // Unconfirmed accounts are deleted after a week, counted from here.
+          verificationSentAt: new Date().toISOString(),
+          resetPasswordToken: null,
+          resetPasswordExpiration: null,
+          sessions: [],
+        }
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, operation, req }) => {
+        if (operation !== 'update' || !previousDoc || previousDoc.email === doc.email) return doc
+        await moveUpcomingBookings(req.payload, doc.id, previousDoc.email, doc.email, req)
+        await sendVerificationLink(req.payload, doc, req).catch((err) =>
+          req.payload.logger.error({ err }, 'Failed to send a link to a changed address'),
+        )
+        return doc
+      },
+    ],
+  },
   defaultSort: '-createdAt',
   fields: [
     {

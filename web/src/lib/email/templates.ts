@@ -1193,6 +1193,43 @@ export function accountDeletedEmail(
 
 // --- Panel accounts ----------------------------------------------------------
 
+const panelTime = (at: Date) =>
+  new Intl.DateTimeFormat('pl-PL', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'Europe/Warsaw',
+  }).format(at)
+
+/**
+ * To the other panel accounts when a new one is created: whoever holds it reads
+ * every participant's data, so an account nobody expected must not go
+ * unnoticed. Polish only, like the one below.
+ */
+export function panelAccountCreatedEmail(data: {
+  newEmail: string
+  createdBy: string
+  createdAt: Date
+  usersUrl: string
+}): Email {
+  return {
+    subject: 'Nowe konto w panelu — ABC Wspinania',
+    ...renderEmail({
+      lang: 'pl',
+      heading: 'Cześć!',
+      paragraphs: [
+        'W panelu strony ABC Wspinania powstało nowe konto. Widzi wszystkie zapisy i dane uczestników. Jeśli tak miało być — nic nie musisz robić.',
+        'Jeśli nikt z Was go nie zakładał, usuń je w „Kontach panelu”, zmień hasło konta, z którego powstało, i od razu daj znać Mateuszowi.',
+      ],
+      details: [
+        ['Nowe konto', data.newEmail],
+        ['Założone z konta', data.createdBy],
+        ['Kiedy', panelTime(data.createdAt)],
+      ],
+      action: { label: 'Zobacz konta panelu', href: data.usersUrl },
+    }),
+  }
+}
+
 export interface PanelAccountChangedData {
   name?: string | null
   /** What changed — at least one is true. */
@@ -1225,11 +1262,7 @@ export function panelAccountChangedEmail(data: PanelAccountChangedData): Email {
       : data.password
         ? 'hasło'
         : 'adres e-mail'
-  const when = new Intl.DateTimeFormat('pl-PL', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'Europe/Warsaw',
-  }).format(data.changedAt)
+  const when = panelTime(data.changedAt)
 
   const firstName = data.name?.trim().split(/\s+/)[0]
 

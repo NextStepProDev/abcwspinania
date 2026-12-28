@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { checkPesel, maskPesel, peselBirthDate } from '@/lib/pesel'
+import { checkPesel, peselBirthDate } from '@/lib/pesel'
+import { checkCity, checkStreet } from '@/lib/validation'
 
 test('the birth date comes out of the number, the century from the month', () => {
   assert.equal(peselBirthDate('15230701232'), '2015-03-07')
@@ -69,8 +70,7 @@ test('each child needs the PESEL and the height', () => {
   assert.deepEqual(Object.keys(errors).sort(), ['height', 'pesel'])
 })
 
-test('a saved PESEL shows its ending only, and an empty field keeps it', () => {
-  assert.equal(maskPesel('15230701232'), '1232')
+test('an empty field keeps a saved PESEL', () => {
   const blank = { ...child, pesel: ' ' }
   assert.ok(isValid(validateRegistrationChild(blank, { peselSaved: true })))
   assert.ok(validateRegistrationChild(blank, { peselSaved: false }).pesel, 'a new child needs it')
@@ -146,4 +146,12 @@ test('a NIP is ten digits with its check digit, spaces, dashes and PL allowed', 
   assert.match(checkNip('6311726536') ?? '', /błąd/)
   assert.match(checkNip('63117265') ?? '', /10 cyfr/)
   assert.match(checkNip('') ?? '', /Podaj/)
+})
+
+test('an address for the contract is an address, not a sentence', () => {
+  for (const street of ['ul. Św. Jana 5 m. 3', 'os. 1000-lecia 5/7', "O'Connell St. #5"])
+    assert.equal(checkStreet(street), undefined, street)
+  for (const street of ['Szkoła zapłaci karę: 5000 zł', 'a'.repeat(101)])
+    assert.ok(checkStreet(street), street)
+  assert.equal(checkCity('Bielsko-Biała'), undefined)
 })

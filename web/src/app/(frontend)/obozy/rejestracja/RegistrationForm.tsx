@@ -54,8 +54,6 @@ export interface RegistrationFormChild {
   id: number
   name: string
   saved: {
-    /** The last four digits — the page never gets the whole number. */
-    peselEnding: string
     height: string
     allergies: string
     medications: string
@@ -269,7 +267,7 @@ export function RegistrationForm({
                 required={!child.saved}
                 hint={
                   child.saved
-                    ? `Zapisany numer kończy się na ${child.saved.peselEnding}. Wpisz cały tylko wtedy, gdy trzeba go poprawić.`
+                    ? 'Numer jest już zapisany. Wpisz go tylko wtedy, gdy trzeba go poprawić.'
                     : 'Do umowy i ubezpieczenia. Datę urodzenia odczytamy z niego.'
                 }
                 defaultValue={text(f('pesel'), undefined)}

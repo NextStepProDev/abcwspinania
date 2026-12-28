@@ -242,6 +242,10 @@ API** (`src/lib/email/brevo.ts`), not through SMTP.
     otherwise only subscribers would hear "done"; password and verification
     pages answer as always (an answer about the limit would be about the
     account).
+  - **Each visitor has 10 a day of all kinds together** (`VISITOR_DAILY`, since
+    29.12.2026, audit): one person, inside ten attempts a minute, took a whole
+    ceiling and nobody else got a new password that day. Counted by address like
+    `actionLimit.ts`; the school in the panel is not counted.
   - The counter is in memory: a deploy starts it anew. Accepted — the worst case
     is one more share that day. Broadcasts are counted from the database.
   - From a hook pass `req` (CLAUDE.md, rule 33).

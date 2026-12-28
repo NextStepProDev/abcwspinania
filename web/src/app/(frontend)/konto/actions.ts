@@ -8,12 +8,14 @@ import config from '@payload-config'
 import { VERIFY_LINK_HOURS } from '@/collections/Customers'
 import { confirmWithPassword } from '@/lib/accountConfirm'
 import { sendAccountExistsEmail, sendPasswordLink, sendVerificationLink } from '@/lib/accountEmails'
+import { afterResponse } from '@/lib/afterResponse'
 import { actionAllowed, TOO_MANY_ATTEMPTS } from '@/lib/actionLimit'
 import { clearLoginCookie, getCurrentCustomer, setLoginCookie } from '@/lib/auth'
 import { claimBookings } from '@/lib/bookingEffects'
 import { saveAccountDetails } from '@/lib/accountDetails'
 import { loginFailure } from '@/lib/authErrors'
 import { accountConsentForStorage } from '@/lib/consent'
+import { takeMail } from '@/lib/mailBudget'
 import { DEFAULT_LANGUAGE } from '@/lib/email/language'
 import { accountDeletedEmail } from '@/lib/email/templates'
 import {
@@ -236,14 +238,11 @@ export async function requestPasswordReset(
   if (!(await actionAllowed()))
     return { status: 'error', values: { email }, message: TOO_MANY_ATTEMPTS }
 
-  try {
-    const payload = await getPayload({ config })
-    // For an unknown address nothing is sent and nothing is said — the same
-    // page either way.
-    await sendPasswordLink(payload, email.trim().toLowerCase())
-  } catch (error) {
-    console.error('Failed to start a participant password reset:', error)
-  }
+  // For an unknown address nothing is sent and nothing is said — the same
+  // page either way, and as fast.
+  await afterResponse('A participant password reset', async () =>
+    sendPasswordLink(await getPayload({ config }), email.trim().toLowerCase()),
+  )
   return { status: 'done', message: EMAIL_SENT_MESSAGE }
 }
 
@@ -279,7 +278,7 @@ export async function resendVerification(
   }
   if (!(await actionAllowed()))
     return { status: 'error', values: { email }, message: TOO_MANY_ATTEMPTS }
-  try {
+  await afterResponse('Resending a participant confirmation link', async () => {
     const payload = await getPayload({ config })
     // ⚠️ overrideAccess / showHiddenFields: anonymous visitors read no
     // accounts and the token is hidden. Only the one account matching what
@@ -302,9 +301,7 @@ export async function resendVerification(
       if (customer?._verified) await sendAccountExistsEmail(payload, customer, 'resend')
       else if (customer) await sendVerificationLink(payload, customer)
     }
-  } catch (error) {
-    console.error('Failed to resend a participant confirmation link:', error)
-  }
+  })
   return { status: 'done', message: RESENT_MESSAGE }
 }
 
@@ -526,16 +523,22 @@ export async function deleteAccount(
     await payload.delete({ collection: 'customers', id: customer.id, overrideAccess: true })
     await clearLoginCookie()
 
-    const email = accountDeletedEmail(customer.language ?? 'pl', { firstName: customer.firstName })
-    await payload
-      .sendEmail({
-        to: customer.email,
-        replyTo: process.env.ADMIN_NOTIFY_EMAIL || undefined,
-        subject: email.subject,
-        html: email.html,
-        text: email.text,
+    // Counted like every other account email: made and deleted in a loop,
+    // accounts would eat what is kept for bookings (audit, 29.12.2026).
+    if (await takeMail(payload, 'account')) {
+      const email = accountDeletedEmail(customer.language ?? 'pl', {
+        firstName: customer.firstName,
       })
-      .catch((error) => console.error('Failed to send the account-deleted email:', error))
+      await payload
+        .sendEmail({
+          to: customer.email,
+          replyTo: process.env.ADMIN_NOTIFY_EMAIL || undefined,
+          subject: email.subject,
+          html: email.html,
+          text: email.text,
+        })
+        .catch((error) => console.error('Failed to send the account-deleted email:', error))
+    }
   } catch (error) {
     console.error('Failed to delete a participant account:', error)
     return { status: 'error', message: 'Nie udało się usunąć konta. Spróbuj ponownie za chwilę.' }

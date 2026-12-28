@@ -984,11 +984,17 @@ silently stop recognising it.
     with a person's data passed to a log call by hand is printed as it is.
     nginx: the log holds the path alone, because `?token=` in it opened a
     child's form; every `server` block names that log (`nginx.test.mjs`).
-38. **The registration form never shows a saved PESEL** (since 27.12.2026): the
-    page opens from an emailed link without a login, so the browser gets the
-    last four digits (`maskPesel`), and an empty field on a correction keeps the
-    number. Health stays visible — the parent corrects it before the camp
-    (decided 26.12.2026).
+38. **The registration form never shows a saved PESEL, not a digit of it** (since
+    29.12.2026): the page opens from an emailed link without a login. For two
+    days it showed the last four digits — with the birth date those give back the
+    whole number (three digits of the serial, and the check digit yields the
+    fourth). An empty field on a correction keeps the number. Health stays
+    visible — the parent corrects it before the camp (decided 26.12.2026).
+39. **⚠️ Whoever loses an address loses what was sent to it** (since 29.12.2026).
+    A link in an email works without a login, so a changed email must replace
+    every live token: booking and siblings (`lib/addressChange.ts`), participant
+    (`Customers.ts`), panel account (`Users.ts`). **A new kind of link in an
+    email — add it to what dies with the address.**
 
 ---
 

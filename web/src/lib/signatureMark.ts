@@ -43,7 +43,10 @@ export function signatureMarkText(input: {
 }): string {
   const [year, month, day] = polishDate(input.concludedOn).split('-')
   const initial = input.parentFirstName.trim().charAt(0).toUpperCase()
-  const parent = [initial && `${initial}.`, input.parentLastName.trim()].filter(Boolean).join(' ')
+  // One space at most: a surname padded with a hundred spread the note so thin
+  // that most of the signature came out clean (audit, 29.12.2026).
+  const lastName = input.parentLastName.trim().replace(/\s+/g, ' ')
+  const parent = [initial && `${initial}.`, lastName].filter(Boolean).join(' ')
   return [`Umowa nr ${input.bookingId}`, `${day}.${month}.${year}`, parent]
     .filter(Boolean)
     .join(' · ')

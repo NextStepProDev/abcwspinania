@@ -11,7 +11,8 @@
  *
  * Relative imports without an extension (`../lib/topics`) from a `.ts` file
  * get `.ts` too: collections are written that way, and the access test loads
- * every collection to check its rules.
+ * every collection to check its rules. Next's own entries (`next/headers`) get
+ * `.js`: its package has no `exports`, and only a bundler finds the file.
  */
 import { register } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -30,6 +31,7 @@ register(
      if (/^\\.\\.?\\//.test(specifier) && !/\\.[a-z]+$/.test(specifier) && context.parentURL?.endsWith(".ts")) {
        return nextResolve(specifier + ".ts", context);
      }
+     if (/^next\\/[a-z]+$/.test(specifier)) return nextResolve(specifier + ".js", context);
      return nextResolve(specifier, context);
    }`,
   import.meta.url,

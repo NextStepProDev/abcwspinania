@@ -181,9 +181,25 @@ sudo gunzip -c /backups/db/${DATE}.sql.gz \
   | $PG sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q'
 echo "psql zakończył się kodem: $?"   # musi być 0
 
-# 2.5 Aplikacja z powrotem
+# 2.5 Kopia pamięta też to, co od tamtej pory unieważniono: zalogowane sesje
+#     i linki do nowego hasła. Wyloguj wszystkich i skasuj linki.
+$PG sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -c "
+  DELETE FROM users_sessions; DELETE FROM customers_sessions;
+  UPDATE users SET reset_password_token = NULL;
+  UPDATE customers SET reset_password_token = NULL;"'
+
+# 2.6 Konta panelu wracają takie, jak były w dniu kopii — także USUNIĘTE od tamtej
+#     pory i ze STARYMI hasłami. Przejrzyj listę; obce albo usunięte konto skasuj teraz,
+#     zanim aplikacja wstanie (wstaw jego id zamiast 0):
+$PG sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, email, created_at FROM users ORDER BY id;"'
+$PG sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM users WHERE id = 0;"'
+
+# 2.7 Aplikacja z powrotem
 docker compose -f docker-compose.prod.yml start app
 ```
+
+Gdy ktoś zmienił hasło do panelu po dniu kopii (zwłaszcza po włamaniu), po starcie ustawia
+je jeszcze raz — kopia przywróciła poprzednie.
 
 Zrzut zawiera tabelę `payload_migrations` — odtworzona baza „pamięta”, które migracje
 przeszły. Następny **Deploy uruchamia migracje sam** (od 13.10.2026) i wykona tylko te, których

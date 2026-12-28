@@ -325,14 +325,17 @@ test('email links use PUBLIC_URL, not the build-time site address', () => {
 // Found 21.12.2026: Payload's default reset email for panel accounts linked to
 // a bare `/admin/reset/…` (no allowlisted origin, no `serverURL`), and
 // Krzysiek's link did nothing. The panel's email is ours now, from PUBLIC_URL.
-test('the panel password reset email links to the full PUBLIC_URL address', () => {
+test('the panel password reset email links to the full PUBLIC_URL address', async () => {
   const before = process.env.PUBLIC_URL
   process.env.PUBLIC_URL = 'https://abcwspinania.info'
   try {
     assert.equal(panelResetLink('a/b'), 'https://abcwspinania.info/admin/reset/a%2Fb')
     const forgot = Users.auth && typeof Users.auth === 'object' ? Users.auth.forgotPassword : null
     assert.ok(forgot?.generateEmailHTML, 'Users must send its own reset email')
-    const html = forgot.generateEmailHTML({ token: 'abc123', user: { name: 'Krzysztof Wróbel' } })
+    const html = await forgot.generateEmailHTML({
+      token: 'abc123',
+      user: { name: 'Krzysztof Wróbel' },
+    })
     assert.ok(typeof html === 'string')
     assert.match(html, /href="https:\/\/abcwspinania\.info\/admin\/reset\/abc123"/)
     assert.match(html, /Cześć Krzysztof!/)
