@@ -538,7 +538,7 @@ export interface Booking {
   firstName: string;
   lastName: string;
   /**
-   * Można pominąć przy zapisie telefonicznym — wtedy ta osoba nie dostaje maili ani wysyłek.
+   * Można pominąć przy zapisie telefonicznym — wtedy ta osoba nie dostaje maili ani wysyłek. Zmiana adresu przy obozie zmienia go całemu rodzeństwu z tego zgłoszenia: stary link do formularza przestaje działać, a nowy idzie od razu na nowy adres.
    */
   email?: string | null;
   phone: string;
@@ -601,7 +601,7 @@ export interface Booking {
   createdAt: string;
 }
 /**
- * Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc.
+ * Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i musi kliknąć go w ciągu 7 dni; nadchodzące zapisy przechodzą na nowy adres same.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers".

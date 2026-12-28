@@ -16,6 +16,7 @@ test('a semicolon, a quote or a line break is kept inside one cell', () => {
   assert.equal(csvCell('a;b'), '"a;b"')
   assert.equal(csvCell('say "hi"'), '"say ""hi"""')
   assert.equal(csvCell('line 1\nline 2'), '"line 1\nline 2"')
+  assert.equal(csvCell('x,=1+1,y'), '"x,=1+1,y"', 'one cell for a program splitting on commas')
   assert.equal(csvCell('plain'), 'plain')
 })
 

@@ -2,7 +2,12 @@ import { APIError, type CollectionBeforeOperationHook, type CollectionConfig } f
 
 import { isAdmin } from '../lib/access'
 import { panelResetLink, publicUrl } from '../lib/email/links'
-import { panelAccountChangedEmail, resetPasswordEmail } from '../lib/email/templates'
+import {
+  panelAccountChangedEmail,
+  panelAccountCreatedEmail,
+  resetPasswordEmail,
+} from '../lib/email/templates'
+import { visitorKey } from '../lib/actionLimit'
 import { countMail, mailLeft } from '../lib/mailBudget'
 import { minimumOnReset, refuseShortPassword } from '../lib/passwordRule'
 
@@ -91,8 +96,8 @@ export const Users: CollectionConfig = {
       minRequestInterval: 60_000,
       generateEmailSubject: () => resetPasswordEmail('pl', { url: '', firstName: null }).subject,
       // Payload calls this once, right before sending.
-      generateEmailHTML: ({ token, user } = {}) => {
-        countMail('panel')
+      generateEmailHTML: async ({ token, user } = {}) => {
+        countMail('panel', await visitorKey())
         return resetPasswordEmail('pl', {
           firstName: firstNameOf(user),
           url: panelResetLink(token ?? ''),
@@ -144,10 +149,45 @@ export const Users: CollectionConfig = {
         ) {
           req.context[passwordChangedKey(originalDoc.id)] = true
         }
+        // A reset link already sent would undo the change (audit, 29.12.2026):
+        // after an address change it sits in the OLD inbox.
+        if (
+          operation === 'update' &&
+          originalDoc &&
+          (data.password || (data.email && data.email !== originalDoc.email))
+        ) {
+          return { ...data, resetPasswordToken: null, resetPasswordExpiration: null }
+        }
         return data
       },
     ],
     afterChange: [
+      // A new account opens every participant's data, and lasts after the
+      // session that made it — the others are told (audit, 29.12.2026). Not
+      // for one made outside the panel: the first account, a script.
+      async ({ doc, operation, req }) => {
+        if (operation !== 'create' || req.user?.collection !== 'users') return doc
+        try {
+          const { docs: others } = await req.payload.find({
+            collection: 'users',
+            where: { id: { not_equals: doc.id } },
+            limit: 20,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+          const email = panelAccountCreatedEmail({
+            newEmail: doc.email,
+            createdBy: req.user.email,
+            createdAt: new Date(),
+            usersUrl: `${publicUrl()}/admin/collections/users`,
+          })
+          for (const { email: to } of others) await req.payload.sendEmail({ to, ...email })
+        } catch (err) {
+          req.payload.logger.error({ err, user: doc.id }, 'new panel account email failed')
+        }
+        return doc
+      },
       async ({ doc, previousDoc, operation, req }) => {
         if (operation !== 'update' || !previousDoc) return doc
         const password = req.context[passwordChangedKey(doc.id)] === true

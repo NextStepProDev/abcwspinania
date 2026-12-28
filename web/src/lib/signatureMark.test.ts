@@ -75,3 +75,13 @@ test('a tall scan is limited by its height too — a portrait photo stayed whole
   assert.ok(meta.height! <= SIGNATURE_HEIGHT, `${meta.width} × ${meta.height}`)
   assert.ok(meta.width! <= SIGNATURE_WIDTH, `${meta.width} × ${meta.height}`)
 })
+
+test('a surname padded with spaces does not thin the note out', () => {
+  const text = signatureMarkText({
+    bookingId: 1,
+    concludedOn: new Date('2026-12-14T10:00:00Z'),
+    parentFirstName: 'Ola',
+    parentLastName: `Nowak${' '.repeat(100)}Kowalska`,
+  })
+  assert.match(text, /O\. Nowak Kowalska$/)
+})

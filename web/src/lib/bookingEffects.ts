@@ -1,4 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
+import { sql } from '@payloadcms/db-postgres'
 
 import {
   ACTIVE_STATUSES,
@@ -8,6 +9,7 @@ import {
   waitingListName,
   type StatusEmail,
 } from '@/lib/bookings'
+import { txOf } from '@/lib/bookingService'
 import { emailFailureReason } from '@/lib/broadcasts'
 import {
   bookingPrice,
@@ -42,12 +44,21 @@ function idOf(value: number | { id: number } | null | undefined): number | null 
  * Cancelled and finished sessions are left alone — they are off the site,
  * and the school set them on purpose. Without a capacity nothing is written:
  * the site keeps saying "ask about places".
+ *
+ * The session's row is held from the read to the write: the school calling a
+ * date off at the moment of a sign-up was overwritten with "open" again
+ * (audit, 29.12.2026). NO KEY UPDATE, not UPDATE — a booking being inserted
+ * holds a key lock on the same row, and two of them would block each other.
  */
 export async function recountSession(
   payload: Payload,
   sessionId: number,
   req?: Req,
 ): Promise<void> {
+  if (req && (await req.transactionID)) {
+    const tx = await txOf(payload, req)
+    await tx.execute(sql`SELECT id FROM sessions WHERE id = ${sessionId} FOR NO KEY UPDATE`)
+  }
   const session = await payload.findByID({
     collection: 'sessions',
     id: sessionId,

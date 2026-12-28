@@ -126,6 +126,9 @@ test('a hidden character cannot turn the path into another site', () => {
   assert.equal(safeNextPath('/\r/evil.example'), '/konto')
   assert.equal(safeNextPath('/ /evil.example'), '/konto')
   assert.equal(safeNextPath('/a\\..\\/evil.example'), '/konto')
+  // Dot steps, encoded ones too: gone after parsing, and two slashes stay.
+  for (const path of ['/.//evil.example', '/x/..//evil.example', '/%2e//evil.example'])
+    assert.equal(safeNextPath(path), '/konto', path)
   assert.equal(safeNextPath('/kursy?level=beginner#terminy'), '/kursy?level=beginner#terminy')
 })
 

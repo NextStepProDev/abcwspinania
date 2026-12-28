@@ -85,9 +85,12 @@ export async function bookingsOf(customerId: number) {
       // on the spot — an archived camp shows neither.
       const ahead = Date.parse(session.startDate) > now.getTime()
       if (placed && ahead && booking.registrationToken) {
-        row.form = {
-          url: registrationUrl(booking.registrationToken),
-          done: Boolean(booking.registeredAt),
+        // Called off by the school: the form is closed.
+        if (session.status !== 'cancelled') {
+          row.form = {
+            url: registrationUrl(booking.registrationToken),
+            done: Boolean(booking.registeredAt),
+          }
         }
         if (booking.contractSentAt) row.contract = contractUrl(booking.registrationToken)
       }

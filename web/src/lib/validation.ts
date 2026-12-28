@@ -150,6 +150,13 @@ const PASSWORD_MAX = 128
  */
 
 /**
+ * A first or a last name. Names go into emails to an address nobody has proven
+ * yet, up to six children in one: at 120 characters each that was a letter of
+ * one's own in the school's name (audit, 29.12.2026).
+ */
+const PERSON_NAME_MAX = 60
+
+/**
  * At least two LETTERS, and nothing but letters, spaces, hyphens,
  * apostrophes and dots. Two, not three (decided 02.10.2026): real surnames
  * (Li, Wu, Ng) and first names (Al, Ed, Bo) have two, and a rule that turns
@@ -158,7 +165,7 @@ const PASSWORD_MAX = 128
 export function checkName(raw: string, empty = 'To pole jest wymagane.'): string | undefined {
   const name = raw.trim()
   if (!name) return empty
-  if (name.length > LIMITS.name) return `Najwyżej ${LIMITS.name} znaków.`
+  if (name.length > PERSON_NAME_MAX) return `Najwyżej ${PERSON_NAME_MAX} znaków.`
   if (!/^[\p{L}\s.'’-]+$/u.test(name)) return 'Tylko litery — bez cyfr i znaków specjalnych.'
   if ((name.match(/\p{L}/gu) ?? []).length < 2) return 'Co najmniej 2 litery.'
   // Letters and dots pass the rule above: "www.bank.pl" is a name by it. A
@@ -336,18 +343,21 @@ export function validateNewPassword(password: string): { password?: string } {
  * line breaks from a URL and reads `\` as `/`, so `/<tab>/evil.example` passed
  * the prefix checks and was followed as `//evil.example` (found in the audit,
  * 25.10.2026); a line break made Next answer 500. The parse at the end is the
- * last word: whatever the string, it must stay on this origin.
+ * last word: whatever the string, it must stay on this origin — and what is
+ * followed is the PARSED path, because dot steps can hide the two slashes:
+ * `/.//evil.example` becomes `//evil.example` (audit, 29.12.2026).
  */
 export function safeNextPath(raw: unknown, fallback = '/konto'): string {
   if (typeof raw !== 'string') return fallback
   if (!raw.startsWith('/') || /[\u0000- \u007f\\]/.test(raw)) return fallback
   const base = 'http://site.invalid'
   try {
-    if (new URL(raw, base).origin !== base) return fallback
+    const url = new URL(raw, base)
+    if (url.origin !== base || url.pathname.startsWith('//')) return fallback
+    return url.pathname + url.search + url.hash
   } catch {
     return fallback
   }
-  return raw
 }
 
 // --- Course bookings ---------------------------------------------------------
@@ -493,7 +503,13 @@ export type RegistrationSharedErrors = Partial<Record<keyof RegistrationSharedDa
 export const HEALTH_TEXT_MAX = 2000
 export const HEIGHT_MIN_CM = 80
 export const HEIGHT_MAX_CM = 210
-const ADDRESS_MAX = 200
+const ADDRESS_MAX = 100
+/**
+ * Street and town go into a contract with the organiser's signature on it: what
+ * an address is written with, and no room for a sentence of one's own.
+ */
+const ADDRESS_CHARS = /^[\p{L}\p{M}\p{N}\s.,/'’"„”()&#+-]+$/u
+const ADDRESS_ODD = 'Tylko litery, cyfry i zwykłe znaki adresu, np. „/” albo „-”.'
 
 export const ACTIVITIES_CONSENT_MISSING = 'Bez tej zgody dziecko nie może wziąć udziału w obozie.'
 export const REGISTRATION_CONSENT_MISSING = 'Bez tej zgody nie możemy przyjąć formularza.'
@@ -515,6 +531,7 @@ export function checkStreet(raw: string): string | undefined {
   const value = raw.trim()
   if (!value) return 'Podaj ulicę i numer domu.'
   if (value.length > ADDRESS_MAX) return 'Ten adres jest za długi.'
+  if (!ADDRESS_CHARS.test(value)) return ADDRESS_ODD
   return undefined
 }
 
@@ -563,6 +580,7 @@ export function checkCity(raw: string): string | undefined {
   const value = raw.trim()
   if (!value) return 'Podaj miejscowość.'
   if (value.length > ADDRESS_MAX) return 'Ta nazwa jest za długa.'
+  if (!ADDRESS_CHARS.test(value)) return ADDRESS_ODD
   return undefined
 }
 
@@ -576,7 +594,7 @@ export function checkCity(raw: string): string | undefined {
  */
 /**
  * `peselSaved`: this child's form was sent before. The page does not show the
- * saved number (`maskPesel`), so an empty field then means "no change".
+ * saved number (rule 38), so an empty field then means "no change".
  */
 export function validateRegistrationChild(
   data: RegistrationChildData,

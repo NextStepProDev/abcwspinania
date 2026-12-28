@@ -134,7 +134,9 @@ export function unfilledPlaceholders(broadcast: BroadcastContent): string[] {
  *  - `retry` — the network or Brevo itself failed: this address is tried
  *    again later, up to `MAX_ATTEMPTS`.
  *
- * Reads the message our adapter throws (`Brevo refused the email: <status> <body>`).
+ * Reads the message our adapter throws (`Brevo refused the email: <status> <body>`),
+ * without the addresses in it: Brevo repeats the refused one, and a `limit@…`
+ * paused the whole broadcast for good (audit, 29.12.2026).
  */
 export type SendFailure = 'pause' | 'recipient' | 'retry'
 
@@ -144,7 +146,7 @@ export function classifySendError(error: unknown): SendFailure {
   if (!match) return 'retry' // timeout, DNS, connection reset
   const status = Number(match[1])
   if (status === 401 || status === 402 || status === 403 || status === 429) return 'pause'
-  if (/credit|quota|limit/i.test(message)) return 'pause'
+  if (/credit|quota|limit/i.test(message.replace(/[^\s"]+@[^\s"]+/g, ''))) return 'pause'
   if (status >= 500) return 'retry'
   return 'recipient'
 }

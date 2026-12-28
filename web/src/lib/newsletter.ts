@@ -98,6 +98,26 @@ export async function subscribe(
   email: string,
   lang: EmailLanguage,
 ): Promise<'done' | 'full'> {
+  // One at a time per address: twenty at the same moment all read "nothing sent
+  // yet" and sent twenty emails (audit, 29.12.2026). No `await` before the add.
+  const busy = (inProgress.__newsletterInProgress ??= new Set())
+  if (busy.has(email)) return 'done'
+  busy.add(email)
+  try {
+    return await subscribeOne(payload, email, lang)
+  } finally {
+    busy.delete(email)
+  }
+}
+
+/** On `globalThis` for the reason given in `actionLimit.ts`. */
+const inProgress = globalThis as typeof globalThis & { __newsletterInProgress?: Set<string> }
+
+async function subscribeOne(
+  payload: Payload,
+  email: string,
+  lang: EmailLanguage,
+): Promise<'done' | 'full'> {
   if (!(await mailLeft(payload, 'newsletter'))) return 'full'
   const existing = await findByEmail(payload, email)
   if (existing?.status === 'subscribed') return 'done'

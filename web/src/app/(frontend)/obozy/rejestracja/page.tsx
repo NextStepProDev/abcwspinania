@@ -7,7 +7,6 @@ import { accountPageMetadata } from '@/lib/auth'
 import { joinNames } from '@/lib/campPayment'
 import { childName, findByToken, openChildren, registrationOpen } from '@/lib/campRegistration'
 import { formatDateRange } from '@/lib/format'
-import { maskPesel } from '@/lib/pesel'
 import { RegistrationForm } from './RegistrationForm'
 
 /** Reached only from an email link — nothing for a search engine. */
@@ -70,8 +69,8 @@ export default async function RegistrationPage({ searchParams }: Props) {
                       name: childName(booking),
                       saved: registration
                         ? {
-                            // Never the whole number: this page opens without a login.
-                            peselEnding: maskPesel(registration.pesel),
+                            // Not the PESEL, not a digit of it: this page opens without
+                            // a login, and the last four with a birth date give it all.
                             height: registration.heightCm ? String(registration.heightCm) : '',
                             allergies: registration.allergies ?? '',
                             medications: registration.medications ?? '',
@@ -101,9 +100,11 @@ export default async function RegistrationPage({ searchParams }: Props) {
                 <p className="mt-6 text-[17px] leading-7 text-rock-600">
                   {state === 'waitlist'
                     ? 'Dziecko jest na liście rezerwowej. Gdy zwolni się miejsce, wyślemy mail — wtedy formularz się otworzy.'
-                    : state === 'cancelled'
-                      ? 'Ten zapis został anulowany, więc formularza nie trzeba już wypełniać.'
-                      : 'Obóz już się zaczął — formularza nie można już zmienić. Ważna jest karta kwalifikacyjna przywieziona na obóz.'}{' '}
+                    : state === 'called-off'
+                      ? 'Ten termin został odwołany, więc formularza nie trzeba wypełniać.'
+                      : state === 'cancelled'
+                        ? 'Ten zapis został anulowany, więc formularza nie trzeba już wypełniać.'
+                        : 'Obóz już się zaczął — formularza nie można już zmienić. Ważna jest karta kwalifikacyjna przywieziona na obóz.'}{' '}
                   Pytania? <TextLink href="/kontakt">Napisz do nas</TextLink>.
                 </p>
               )}

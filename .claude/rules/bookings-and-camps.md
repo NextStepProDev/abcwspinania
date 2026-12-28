@@ -237,8 +237,9 @@ The whole path works without an account; an account for those who want one.
   to the activities (required), GDPR consent to the child's data and health.
   Works until the camp's start day — the parent comes back with the same link
   and corrects (medication in February vs in July); closed for the waiting list
-  and cancellation. A saved PESEL comes back as its last four digits, and an
-  empty field keeps it (rule 38). "Zapisz zmiany" on a correction is inactive until the
+  and cancellation. A saved PESEL is never shown, not a digit, and an
+  empty field keeps it (rule 38). Closed also when the turnus is called off, and
+  a month after the camp the link stops opening anything, the contract included. "Zapisz zmiany" on a correction is inactive until the
   answers differ from the saved ones (since 24.10.2026, `answersOf` — like
   "Zapisz" in Moje konto); without JS it stays active so the form can be sent.
   Logic: `lib/campRegistration.ts`.
@@ -258,7 +259,11 @@ The whole path works without an account; an account for those who want one.
   list to a place gets it automatically (`afterChange` hook), and "Wyślij
   rodzicowi link" in the booking panel (`RegistrationPanel`, endpoint
   `/api/bookings/:id/registration-link`) — for a booking added by hand or a lost
-  email. The token stays the same. A reminder once, after
+  email. The token stays the same, **except when the booking's email changes**
+  (since 29.12.2026, audit, `lib/addressChange.ts`): the old address had a
+  working link to the child's health form. Then the whole sign-up gets a new
+  token and the new address, a link goes there at once, and the booking leaves
+  an account of another address. A reminder once, after
   `REGISTRATION_REMINDER_DAYS` (4) without a form.
 - **Deposit (step 3)**: amount, account, transfer title and refund rule in one
   place — `lib/campPayment.ts` (a change of amount or account = one edit). The

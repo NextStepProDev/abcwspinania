@@ -222,7 +222,8 @@ role will not turn a participant into an administrator. Cost: rule 28.
   validation, and `takeMail()` before the email.** An exception in nginx cannot
   be based on the action ID: it changes with the build.
 - **`?next=` after login without control characters** (`safeNextPath`, since
-  25.10.2026, audit): `/%09/evil.com` went through (the browser removes the tab
+  25.10.2026, audit; what is followed is the PARSED path since 29.12.2026 —
+  `/.//evil.com` turned into `//evil.com` after the check): `/%09/evil.com` went through (the browser removes the tab
   and reads `//evil.com` — an open redirect), `%0a` gave a 500.
 - **The panel and the site share the cookie** `payload-token` (one
   `cookiePrefix`). Logging in as a participant in the same browser logs you out
@@ -299,6 +300,15 @@ role will not turn a participant into an administrator. Cost: rule 28.
   **The email address is not here** — changing it requires confirming the NEW
   address by email, otherwise a typo cuts you off from the account; for now
   through the school.
+- **⚠️ A new address set by the school starts unproven** (since 29.12.2026,
+  audit; hooks in `Customers.ts`, `lib/addressChange.ts`). Until then a reset
+  link sent to the OLD address still took the account over, logins lasted, and
+  the next login claimed the new address's bookings without proof. Now an email
+  change logs the account out, kills the reset link, sets `_verified` to false
+  and emails a confirmation link; the account's upcoming bookings take the new
+  address. Unconfirmed for 7 days = deleted like any other (the bookings stay).
+  Passwords need nothing of ours: Payload ends the sessions itself on a change
+  and on a reset (checked in 3.97.0).
 - **"Usuń konto" in Moje konto** (`/konto/usun`, since 04.10.2026). Requires
   the password again — an open session on someone else's computer is not
   enough. Deletes the account and its sessions; **bookings stay with the
@@ -337,6 +347,9 @@ role will not turn a participant into an administrator. Cost: rule 28.
 All equal — no roles (each can change and delete any other). Roles only when a
 person with less access joins.
 
+- **A new panel account is emailed to the other ones, and a change of address or
+  password kills a reset link already sent** (since 29.12.2026, audit): the link
+  sat in the old inbox for an hour and undid the change.
 - **The panel cookie has `Secure` in production** (since 25.10.2026, audit) —
   Payload's default does not have it (`collections/config/defaults.js`), the
   participant cookie had it from the start.

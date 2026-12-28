@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import { RESET_LINK_HOURS, VERIFY_LINK_HOURS } from '@/collections/Customers'
 import { publicUrl, tokenLink } from '@/lib/email/links'
@@ -53,11 +53,12 @@ async function mayEmail(
   payload: Payload,
   kind: 'verify' | 'reset' | 'exists',
   id: Customer['id'],
+  req?: Partial<PayloadRequest>,
 ): Promise<boolean> {
   store.__accountMailPause ??= new Map()
   if (!takeToken(store.__accountMailPause, `${kind}:${id}`, PAUSE, Date.now())) return false
   const budget: BudgetKind = kind === 'verify' ? 'account' : 'password'
-  return takeMail(payload, budget)
+  return takeMail(payload, budget, req)
 }
 
 async function send(payload: Payload, to: string, email: Email) {
@@ -74,13 +75,18 @@ async function send(payload: Payload, to: string, email: Email) {
  * code only ever sets it on create. A fresh token also makes any earlier link
  * stop working — only the newest email confirms.
  */
-export async function sendVerificationLink(payload: Payload, customer: Customer): Promise<void> {
-  if (!(await mayEmail(payload, 'verify', customer.id))) return
+export async function sendVerificationLink(
+  payload: Payload,
+  customer: Customer,
+  req?: Partial<PayloadRequest>,
+): Promise<void> {
+  if (!(await mayEmail(payload, 'verify', customer.id, req))) return
   const token = crypto.randomBytes(20).toString('hex')
   await payload.db.updateOne({
     collection: 'customers',
     id: customer.id,
     data: { _verificationToken: token, verificationSentAt: new Date().toISOString() },
+    req,
   })
   await send(
     payload,

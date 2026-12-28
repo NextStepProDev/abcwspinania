@@ -12,6 +12,7 @@ import {
   saveRegistration,
   sendDepositReminders,
   sendRegistrationEmails,
+  sendRegistrationLink,
   sendRegistrationReminders,
   type RegistrationChildInput,
   type RegistrationContext,
@@ -152,14 +153,15 @@ test('a correction without the PESEL keeps the saved number and the birth date',
   assert.equal(booking.childBirthDate, '2015-03-07T12:00:00.000Z')
 })
 
-test('the page behind the link shows the ending of the PESEL, never the number', async () => {
+test('the page behind the link shows no digit of the saved PESEL', async () => {
   const { child } = await signUp('regmask', 'Zosia')
   await fill(child.registrationToken!)
   const page = await http(`/obozy/rejestracja?token=${child.registrationToken}`)
   assert.equal(page.status, 200)
   const html = await page.text()
   assert.doesNotMatch(html, new RegExp(childForm.pesel))
-  assert.match(html, /kończy się na 1232/)
+  assert.doesNotMatch(html, /kończy się na/)
+  assert.match(html, /Numer jest już zapisany/)
   assert.match(html, /Orzechy/, 'the health answers stay, to be corrected')
 })
 
@@ -1028,4 +1030,141 @@ test('a PDF chosen as the signature does not stop the contract — it goes unsig
     overrideAccess: true,
   })
   assert.match(after.emailIssue ?? '', /bez podpisu/)
+})
+
+test('a corrected address: a new link for the siblings too, the old link and account closed', async () => {
+  const camp = await makeCamp()
+  const session = await makeSession(camp.id, { camp: true })
+  const wrong = await makeCustomer('typo')
+  const result = await createCampBookings(payload, {
+    sessionId: session.id,
+    campId: camp.id,
+    contact: { firstName: 'Ewa', lastName: 'Test', email: wrong.email, phone: '+48600100200' },
+    children: [
+      { firstName: 'Ala', lastName: 'Test' },
+      { firstName: 'Olek', lastName: 'Test' },
+    ],
+    notes: null,
+    language: 'pl',
+    customerId: wrong.id,
+    wantsAccount: false,
+  })
+  assert.ok(result.kind === 'done')
+  const old = result.children[0].registrationToken!
+  const right = email('right')
+  outbox.length = 0
+  // As the panel saves it: the whole document, the old account included.
+  await payload.update({
+    collection: 'bookings',
+    id: result.children[1].booking.id,
+    data: { email: right, customer: wrong.id },
+    overrideAccess: true,
+  })
+  assert.equal(await findByToken(payload, old), null, 'the old link still opens the form')
+  const { docs } = await payload.find({
+    collection: 'bookings',
+    where: { session: { equals: session.id } },
+    depth: 0,
+    overrideAccess: true,
+    showHiddenFields: true,
+  })
+  assert.deepEqual(new Set(docs.map((b) => b.email)), new Set([right]))
+  assert.deepEqual(
+    docs.map((b) => b.customer ?? null),
+    [null, null],
+  )
+  const [token, ...more] = new Set(docs.map((b) => b.registrationToken))
+  assert.equal(more.length, 0, 'the siblings share one link')
+  assert.equal((await findByToken(payload, token!))?.children.length, 2)
+  assert.deepEqual(
+    outbox.map((m) => m.to),
+    [right],
+  )
+  assert.match(outbox[0].text, new RegExp(token!))
+
+  // Anything else saved leaves the link alone.
+  await payload.update({
+    collection: 'bookings',
+    id: docs[0].id,
+    data: { email: right.toUpperCase(), adminNotes: 'x' },
+    overrideAccess: true,
+  })
+  assert.ok(await findByToken(payload, token!))
+  assert.equal(outbox.length, 1)
+})
+
+test('a turnus called off takes no form and sends no link', async () => {
+  const { session, child } = await signUp('calledoff', 'Zosia')
+  await payload.update({
+    collection: 'sessions',
+    id: session.id,
+    data: { status: 'cancelled' },
+    overrideAccess: true,
+  })
+  const ctx = (await findByToken(payload, child.registrationToken!))!
+  assert.equal(registrationOpen(ctx), 'called-off')
+  const page = await http(`/obozy/rejestracja?token=${child.registrationToken}`)
+  assert.match(await page.text(), /został odwołany/)
+  outbox.length = 0
+  assert.equal(await sendRegistrationLink(payload, child.booking.id, 'again'), false)
+  assert.equal(outbox.length, 0)
+})
+
+test('the link, and the contract behind it, end a month after the camp', async () => {
+  const { session, child } = await signUp('linkend', 'Zosia')
+  const move = (days: number) =>
+    payload.update({
+      collection: 'sessions',
+      id: session.id,
+      data: { startDate: new Date(Date.now() - days * 86_400_000).toISOString() },
+      overrideAccess: true,
+    })
+  await move(20)
+  assert.ok(await findByToken(payload, child.registrationToken!))
+  await move(40)
+  assert.equal(await findByToken(payload, child.registrationToken!), null)
+})
+
+test('calling a date off at the moment of a sign-up stays called off', async () => {
+  const { session } = await signUp('calloff-race', 'Zosia')
+  const callOff = () =>
+    payload.update({
+      collection: 'sessions',
+      id: session.id,
+      data: { status: 'cancelled' },
+      overrideAccess: true,
+    })
+  // The worst moment, on purpose: the recount has read "open" and is counting.
+  const count = payload.count
+  let calledOff: Promise<unknown> | undefined
+  payload.count = (async (args: Parameters<typeof count>[0]) => {
+    if (!calledOff && args.collection === 'bookings') {
+      calledOff = callOff()
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    return count.call(payload, args)
+  }) as typeof payload.count
+  try {
+    await payload.create({
+      collection: 'bookings',
+      data: {
+        kind: 'camp',
+        session: session.id,
+        status: 'new',
+        firstName: 'Ewa',
+        lastName: 'Test',
+        phone: '+48600100200',
+        childFirstName: 'Ala',
+        childLastName: 'Test',
+        language: 'pl',
+      },
+      overrideAccess: true,
+    })
+    await calledOff
+  } finally {
+    payload.count = count
+  }
+  assert.ok(calledOff, 'nothing was counted')
+  const now = await payload.findByID({ collection: 'sessions', id: session.id, joins: false })
+  assert.equal(now.status, 'cancelled')
 })
