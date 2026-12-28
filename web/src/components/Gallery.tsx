@@ -38,7 +38,7 @@ export function GalleryGrid({ photos }: { photos: Photo[] }) {
               // a screen reader said only "link" fifty times (audit,
               // 25.10.2026). The description, when there is one, names it.
               aria-label={photo.alt ? undefined : `Powiększ zdjęcie ${index + 1}`}
-              className="block overflow-hidden rounded-xl border border-rock-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rope"
+              className="block rounded-xl border border-rock-200 [&_img]:rounded-[11px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rope"
             >
               <Image
                 src={medium?.url ?? photo.url!}

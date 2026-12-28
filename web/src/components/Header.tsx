@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useState } from 'react'
 
@@ -10,6 +10,26 @@ import { useLoggedIn } from './useAccount'
 import { LANGUAGES, MAIN_NAV, isActive, languageHref, languageOf, signUpHref } from './navigation'
 
 /**
+ * A menu entry's text, underlined when it is the current page and from the click until
+ * the new page arrives: with nothing changing on a slow connection people clicked
+ * again (29.12.2026).
+ */
+function TabLabel({ label, active = false }: { label: string; active?: boolean }) {
+  const { pending } = useLinkStatus()
+  return (
+    <span
+      className={
+        active || pending
+          ? 'relative after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-rope'
+          : undefined
+      }
+    >
+      {label}
+    </span>
+  )
+}
+
+/**
  * The site header.
  *
  * A client component SOLELY because of the mobile menu (open state and closing
@@ -17,6 +37,9 @@ import { LANGUAGES, MAIN_NAV, isActive, languageHref, languageOf, signUpHref } f
  * HTML even with JS disabled — CSS collapses it, not a condition in the JSX.
  * The same principle as with collapsible sections (rule 9): Googlebot does not
  * click, so the navigation cannot come into existence only after a click.
+ *
+ * `prefetch` on the menu: most of these pages are rendered on every request, and such
+ * pages Next fetches only on the click unless told to.
  */
 export function Header({ phone, telHref }: { phone: string | null; telHref: string | null }) {
   const [open, setOpen] = useState(false)
@@ -95,6 +118,7 @@ export function Header({ phone, telHref }: { phone: string | null; telHref: stri
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch
                     aria-current={active ? 'page' : undefined}
                     className={`block text-[15px] ${
                       active
@@ -102,15 +126,7 @@ export function Header({ phone, telHref }: { phone: string | null; telHref: stri
                         : 'font-medium text-rock-600 hover:text-rock-900'
                     }`}
                   >
-                    <span
-                      className={
-                        active
-                          ? 'relative after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-rope'
-                          : undefined
-                      }
-                    >
-                      {item.label}
-                    </span>
+                    <TabLabel label={item.label} active={active} />
                   </Link>
                 </li>
               )
@@ -230,6 +246,7 @@ export function Header({ phone, telHref }: { phone: string | null; telHref: stri
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch
                     aria-current={active ? 'page' : undefined}
                     className={
                       active
@@ -237,7 +254,7 @@ export function Header({ phone, telHref }: { phone: string | null; telHref: stri
                         : 'block origin-left border-l-2 border-transparent py-2.5 pl-3 text-rock-600'
                     }
                   >
-                    {item.label}
+                    <TabLabel label={item.label} />
                   </Link>
                 </li>
               )

@@ -180,6 +180,23 @@ h3 {
   transition-timing-function: ease, ease, ease, ease, ease, ease, ease, ease, ease, ease-out;
 }
 
+/* What shrinks also shrinks away from under a finger near its edge: the release then
+   landed beside it and the click was lost (29.12.2026, seen first in enjoytheride).
+   While pressed, an unseen layer keeps the full size. It needs a position, which a
+   utility (`absolute`) may still set. 4.5%: a row with `origin-left` shrinks at one
+   end only. No `overflow-hidden` on a link or a button: it would cut the layer off
+   (a gallery tile rounds the photo instead). */
+@layer base {
+  :where(a, button):active {
+    position: relative;
+  }
+}
+:is(a, button):not(:disabled, [aria-disabled='true']):active::before {
+  content: '';
+  position: absolute;
+  inset: calc(-4.5% - 2px);
+}
+
 /* Home page hero photos (`HeroSlideshow`). The focal point arrives as a CSS
    variable, because the server's first photo is a <picture> with one <img>
    for two files: the phone's point overrides the computer's at the same
