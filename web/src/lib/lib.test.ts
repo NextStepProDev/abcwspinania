@@ -29,6 +29,7 @@ import type { SiteConfig } from '@/payload-types'
 import {
   checkEmail,
   validateContact,
+  checkFillTime,
   validateNewsletter,
   isValid,
   looksLikeBot,
@@ -420,6 +421,21 @@ test('the stored consent carries the version and the full clause', () => {
   const stored = consentForStorage()
   assert.ok(stored.includes(CONSENT_VERSION), 'without a version the clauses cannot be told apart')
   assert.ok(stored.includes(CONSENT_TEXT), 'we store the text, not a bare "yes"')
+})
+
+test('a contact message with a web address is refused, an email address is not', () => {
+  for (const message of ['see https://spam.example', 'HTTP://x.y', 'wejdź na www.spam.example'])
+    assert.ok(validateContact({ ...VALID, message }).message, message)
+  assert.ok(validateContact({ ...VALID, name: 'www.spam.example' }).name)
+  assert.ok(isValid(validateContact({ ...VALID, message: 'Piszcie na jan@wp.pl. Pozdrawiam' })))
+})
+
+test('a contact form sent faster than a person types is refused', () => {
+  assert.ok(checkFillTime(''), 'sent without the browser measuring it')
+  assert.ok(checkFillTime('abc'))
+  assert.ok(checkFillTime('-1'))
+  assert.ok(checkFillTime('4999'))
+  assert.equal(checkFillTime('5000'), null)
 })
 
 // --- gallery ----------------------------------------------------------------

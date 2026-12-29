@@ -7,7 +7,13 @@ import { actionAllowed, TOO_MANY_ATTEMPTS } from '@/lib/actionLimit'
 import { DEFAULT_LANGUAGE } from '@/lib/email/language'
 import { consentForStorage } from '@/lib/consent'
 import { subscribe } from '@/lib/newsletter'
-import { validateContact, validateNewsletter, isValid, looksLikeBot } from '@/lib/validation'
+import {
+  validateContact,
+  validateNewsletter,
+  checkFillTime,
+  isValid,
+  looksLikeBot,
+} from '@/lib/validation'
 import type { ContactFormData, ValidationErrors, NewsletterErrors } from '@/lib/validation'
 import type { Message } from '@/payload-types'
 
@@ -96,6 +102,10 @@ export async function sendMessage(
       values: valuesOf(data, courseValue),
       message: 'Popraw zaznaczone pola.',
     }
+  }
+  const tooFast = checkFillTime(String(formData.get('filledMs') ?? ''))
+  if (tooFast) {
+    return { status: 'error', values: valuesOf(data, courseValue), message: tooFast }
   }
   if (!(await actionAllowed())) {
     return { status: 'error', values: valuesOf(data, courseValue), message: TOO_MANY_ATTEMPTS }
