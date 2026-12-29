@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { deleteOrphanedContracts, detachFromContract } from '@/lib/sentContract'
 import { anonymizedLabel } from '@/lib/bookings'
 import { sendWaitingDepositEmails } from '@/lib/bookingEffects'
 import { preparePreCampDrafts } from '@/lib/campPreCampDrafts'
@@ -106,6 +107,8 @@ export async function anonymizeExpiredBookings(): Promise<void> {
   })
   const now = new Date().toISOString()
   for (const booking of docs) {
+    // First: a failure here leaves the booking for tomorrow's sweep.
+    await detachFromContract(payload, booking.id)
     await payload.db.updateOne({
       collection: 'bookings',
       id: booking.id,
@@ -138,6 +141,8 @@ export async function anonymizeExpiredBookings(): Promise<void> {
       },
     })
   }
+  // Every day, also with nothing to anonymize: the net under deleting a booking.
+  await deleteOrphanedContracts(payload)
   if (docs.length) payload.logger.info(`Anonymized ${docs.length} booking(s) past retention`)
 }
 

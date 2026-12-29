@@ -165,7 +165,7 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong>Zapisy na obozy</strong> — tak samo jak zapisy na kursy:{' '}
                 {BOOKING_RETENTION_YEARS} lat od końca roku obozu, potem usuwamy z nich dane osobowe
-                rodzica i dziecka (w tym adres i datę urodzenia).
+                rodzica i dziecka (w tym adres i datę urodzenia) oraz kopię wysłanej umowy.
               </li>
               <li>
                 <strong>PESEL i informacje o zdrowiu dziecka</strong> z formularza rejestracyjnego —

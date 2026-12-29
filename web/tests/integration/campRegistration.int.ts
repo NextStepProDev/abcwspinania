@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 
 import type { PayloadRequest } from 'payload'
 import { PDFDocument } from 'pdf-lib'
+import sharp from 'sharp'
 
 import { createCampBookings } from '@/lib/bookingService'
 import {
+  contractOf,
   deleteExpiredRegistrations,
   findByToken,
   registrationLinkHandler,
@@ -19,6 +21,7 @@ import {
   type RegistrationInput,
 } from '@/lib/campRegistration'
 import { campSeason } from '@/lib/campContract'
+import { sentContractOf } from '@/lib/sentContract'
 import { sendWaitingDepositEmails } from '@/lib/bookingEffects'
 import { preparePreCampDrafts } from '@/lib/campPreCampDrafts'
 import { erasePerson, personDataCopy } from '@/lib/personErasure'
@@ -34,6 +37,7 @@ import {
   outbox,
   payload,
   removeWhere,
+  tag,
   test,
 } from './harness'
 
@@ -570,6 +574,141 @@ test('the payment email carries the contract; its price and day stay with the bo
   assert.equal((await http(`/api/bookings/${child.booking.id}/contract`)).status, 403)
 })
 
+test('the contract stays the file the parent got, and goes with the last of its children', async () => {
+  const admin = await makeAdmin()
+  const camp = await makeCamp()
+  const session = await makeSession(camp.id, { camp: true })
+  const price = (value: number) =>
+    payload.update({
+      collection: 'camps',
+      id: camp.id,
+      data: { price: value },
+      overrideAccess: true,
+    })
+  await price(2500)
+  const result = await createCampBookings(payload, {
+    sessionId: session.id,
+    campId: camp.id,
+    contact: { firstName: 'Ewa', lastName: 'Test', email: email('kept'), phone: '+48600100200' },
+    children: [
+      { firstName: 'Zosia', lastName: 'Test' },
+      { firstName: 'Staś', lastName: 'Test' },
+    ],
+    notes: null,
+    language: 'pl',
+    customerId: null,
+    wantsAccount: false,
+  })
+  assert.ok(result.kind === 'done')
+  const [zosia, stas] = result.children.map((c) => c.booking.id)
+  const token = result.children[0].registrationToken!
+  outbox.length = 0
+  const ctx = (await findByToken(payload, token))!
+  await sendRegistrationEmails(payload, ctx, await saveRegistration(payload, ctx, formFor(ctx)))
+  const mailed = outbox.find((m) => m.to === email('kept'))?.file
+  assert.ok(mailed?.length)
+  const rows = async () =>
+    (
+      await payload.find({
+        collection: 'camp-contracts',
+        where: { bookings: { in: [zosia, stas] } },
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs
+  const [{ id }] = await rows()
+  // This database has no organiser's signature; the ordinary, signed case is meant.
+  await payload.update({
+    collection: 'camp-contracts',
+    id,
+    data: { signed: true },
+    overrideAccess: true,
+  })
+  const same = async (response: Response) => {
+    assert.equal(response.status, 200)
+    assert.ok(Buffer.from(await response.arrayBuffer()).equals(Buffer.from(mailed)))
+  }
+  const school = (booking: number) =>
+    http(`/api/bookings/${booking}/contract`, { token: admin.token })
+  await same(await school(zosia))
+  await same(await school(stas))
+
+  // Everything the contract is made of changes; the contract does not.
+  await payload.update({
+    collection: 'bookings',
+    id: zosia,
+    data: { phone: '+48700700700', lastName: 'Inna', addressStreet: 'ul. Nowa 1' },
+    overrideAccess: true,
+  })
+  await payload.update({
+    collection: 'bookings',
+    id: stas,
+    data: { status: 'cancelled' },
+    overrideAccess: true,
+    context: { skipStatusEmail: true },
+  })
+  await price(3000)
+  await same(await school(zosia))
+  await same(await school(stas))
+  await same(await http(`/obozy/rejestracja/umowa?token=${token}`))
+
+  // The file itself is in no API answer, the school's included.
+  const api = await http(`/api/camp-contracts/${id}`, { token: admin.token })
+  assert.equal(api.status, 200)
+  assert.ok(!('pdf' in ((await api.json()) as object)))
+  assert.equal((await http(`/api/camp-contracts/${id}`)).status, 403)
+
+  // One child erased: still the sibling's contract. The last one: gone with it.
+  const erase = (booking: number) =>
+    payload.delete({
+      collection: 'bookings',
+      id: booking,
+      overrideAccess: true,
+      context: { skipStatusEmail: true },
+    })
+  await erase(stas)
+  await same(await school(zosia))
+  await erase(zosia)
+  const left = await payload.find({
+    collection: 'camp-contracts',
+    where: { id: { equals: id } },
+    overrideAccess: true,
+  })
+  assert.equal(left.totalDocs, 0)
+})
+
+test('siblings deleted with one click leave no contract behind', async () => {
+  const { session, child } = await signUp('together', 'Zosia')
+  const sibling = await payload.create({
+    collection: 'bookings',
+    data: {
+      kind: 'camp',
+      session: session.id,
+      status: 'new',
+      firstName: 'Ewa',
+      lastName: 'Test',
+      phone: '+48600100200',
+      childFirstName: 'Staś',
+      childLastName: 'Test',
+      language: 'pl',
+    },
+    overrideAccess: true,
+  })
+  const bookings = [child.booking.id, sibling.id]
+  const contract = await payload.create({
+    collection: 'camp-contracts',
+    data: { bookings, fileName: 'umowa.pdf', signed: true, pdf: 'JVBERg==' },
+    overrideAccess: true,
+  })
+  await removeWhere('bookings', { id: { in: bookings } }, { skipStatusEmail: true })
+  const left = await payload.count({
+    collection: 'camp-contracts',
+    where: { id: { equals: contract.id } },
+    overrideAccess: true,
+  })
+  assert.equal(left.totalDocs, 0)
+})
+
 test('without a price there is no contract — the school is told on the booking', async () => {
   const { child } = await signUp('nocontract', 'Staś')
   outbox.length = 0
@@ -813,6 +952,36 @@ test('a contract that went without the organiser’s signature is flagged for th
     overrideAccess: true,
   })
   assert.match(after.emailIssue ?? '', /bez podpisu/)
+
+  // Kept as it went; once there is a signature, the signed one the school
+  // sends takes its place and stays.
+  const kept = (await sentContractOf(payload, child.booking.id))!
+  assert.equal(kept.signed, false)
+  const download = async () => (await contractOf(payload, after))!
+  assert.ok(Buffer.from((await download()).bytes).equals(Buffer.from(kept.bytes)))
+  const png = await sharp({
+    create: { width: 300, height: 120, channels: 3, background: '#224488' },
+  })
+    .png()
+    .toBuffer()
+  const stamp = await payload.create({
+    collection: 'private-files',
+    data: { title: 'test' },
+    file: { data: png, mimetype: 'image/png', name: `${tag}-stamp.png`, size: png.length },
+    overrideAccess: true,
+  })
+  cleanup(() => removeWhere('private-files', { id: { equals: stamp.id } }))
+  const choose = (id: number | null) =>
+    payload.updateGlobal({
+      slug: 'camp-config',
+      data: { contractSignature: id },
+      overrideAccess: true,
+    })
+  await choose(stamp.id)
+  const signed = await download()
+  assert.equal(signed.signed, true)
+  await choose(null)
+  assert.ok(Buffer.from((await download()).bytes).equals(Buffer.from(signed.bytes)))
 })
 
 test('"zaliczka wpłacona" for siblings is one email, once the last child is marked', async () => {

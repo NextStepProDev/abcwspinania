@@ -15,6 +15,7 @@ import {
   type BookingStatus,
 } from '../lib/bookings'
 import { BOOKINGS_DESCRIPTION } from '../lib/bookingsList'
+import { deleteOrphanedContracts } from '../lib/sentContract'
 import { followNewAddress, takeOwedLink } from '../lib/addressChange'
 import { idOf, recordEmailIssue, recountSession, sendStatusEmail } from '../lib/bookingEffects'
 import { LANGUAGE_OPTIONS_FOR_PAYLOAD } from '../lib/email/language'
@@ -309,6 +310,8 @@ export const Bookings: CollectionConfig = {
       },
     ],
     afterDelete: [
+      // The sent contract goes with the last child it names.
+      async ({ req }) => deleteOrphanedContracts(req.payload, req),
       async ({ doc, req }) => {
         const sessionId = idOf(doc.session)
         if (!sessionId) return
