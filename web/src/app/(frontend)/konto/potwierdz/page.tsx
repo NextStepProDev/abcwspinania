@@ -36,7 +36,7 @@ export default async function ConfirmPage({ searchParams }: Props) {
     return (
       <AccountPage
         title="Potwierdź adres"
-        intro="Wpisz hasło wybrane przy zakładaniu konta. Potwierdzimy adres i od razu Cię zalogujemy."
+        intro="Wpisz hasło do swojego konta. Potwierdzimy adres i od razu Cię zalogujemy."
         footer={<p>Ktoś inny założył konto na Twój adres? Nic nie wpisuj i zamknij tę stronę.</p>}
       >
         <ConfirmAddressForm token={token} />
@@ -68,8 +68,8 @@ export default async function ConfirmPage({ searchParams }: Props) {
       ) : (
         <FormDone title="Ten link jest nieważny albo został już użyty.">
           Jeśli adres był już potwierdzony, po prostu{' '}
-          <TextLink href="/logowanie">zaloguj się</TextLink>. Jeśli nie — zaloguj się mimo to:
-          pojawi się przycisk wysłania nowego linku.
+          <TextLink href="/logowanie">zaloguj się</TextLink>. Jeśli nie, otwórz najnowszy mail od
+          nas albo <TextLink href="/konto/wyslij-link">wyślij sobie nowy link</TextLink>.
         </FormDone>
       )}
     </AccountPage>

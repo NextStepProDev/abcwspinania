@@ -176,8 +176,9 @@ export default function PrivacyPolicyEnglishPage() {
               </li>
               <li>
                 <strong>Account</strong> — until you delete it. An unconfirmed account is deleted
-                automatically after {UNVERIFIED_ACCOUNT_DAYS} days. When an account is deleted, its
-                course bookings stay with the school (no longer linked to it) on the terms above.
+                automatically after {UNVERIFIED_ACCOUNT_DAYS} days (except one whose address the
+                school changed at your request). When an account is deleted, its course bookings
+                stay with the school (no longer linked to it) on the terms above.
               </li>
               <li>
                 <strong>Newsletter</strong> — until you unsubscribe. An unconfirmed sign-up is

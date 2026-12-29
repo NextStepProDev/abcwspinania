@@ -65,7 +65,7 @@ export const Customers: CollectionConfig = {
     defaultColumns: ['email', 'firstName', 'lastName', '_verified', 'createdAt'],
     group: 'Zapisy',
     description:
-      'Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i musi kliknąć go w ciągu 7 dni; nadchodzące zapisy przechodzą na nowy adres same.',
+      'Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i do tego czasu się nie zaloguje; konto czeka, nie usuwa się samo. Nadchodzące zapisy przechodzą na nowy adres same.',
     // "Dane osoby" — a copy of a person's data, or its erasure (`lib/personErasure.ts`).
     components: { beforeList: ['/components/admin/ErasePersonPanel#ErasePersonPanel'] },
   },
@@ -129,8 +129,12 @@ export const Customers: CollectionConfig = {
           ...data,
           _verified: false,
           _verificationToken: null,
-          // Unconfirmed accounts are deleted after a week, counted from here.
           verificationSentAt: new Date().toISOString(),
+          // Somebody's real account, not an abandoned sign-up: the weekly
+          // deletion of unconfirmed ones leaves it alone (`lib/expiry.ts`).
+          ...((originalDoc?._verified || originalDoc?.emailChangedAt) && {
+            emailChangedAt: new Date().toISOString(),
+          }),
           resetPasswordToken: null,
           resetPasswordExpiration: null,
           sessions: [],
@@ -201,6 +205,19 @@ export const Customers: CollectionConfig = {
         position: 'sidebar',
         date: { pickerAppearance: 'dayAndTime', displayFormat: 'd.MM.yyyy, HH:mm' },
         description: `Ostatnia wysyłka linku do potwierdzenia adresu. Link działa ${VERIFY_LINK_HOURS} godz.`,
+      },
+    },
+    {
+      name: 'emailChangedAt',
+      type: 'date',
+      label: 'Adres zmieniony przez szkołę',
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        condition: (data) => Boolean(data?.emailChangedAt),
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd.MM.yyyy, HH:mm' },
+        description:
+          'Od tej chwili osoba musi potwierdzić nowy adres, żeby się zalogować. Takie konto nie usuwa się samo.',
       },
     },
     // --- GDPR: the clause accepted when the account was created ---

@@ -100,7 +100,7 @@ const VERIFY: Record<EmailLanguage, AccountCopy> = {
     body: 'Dziękujemy za założenie konta. Kliknij przycisk i wpisz hasło wybrane przy zakładaniu konta — potwierdzimy adres i od razu Cię zalogujemy.',
     action: 'Potwierdź adres',
     note: (h) =>
-      `Link działa przez ${h} godz. Jeśli nie zakładasz konta w ABC Wspinania, zignoruj tę wiadomość i nie wpisuj hasła — bez potwierdzenia konto nie zadziała.`,
+      `Link działa przez ${h} godz. Gdy wygaśnie, i tak go kliknij: na stronie będzie przycisk do wysłania nowego. Jeśli nie zakładasz konta w ABC Wspinania, zignoruj tę wiadomość i nie wpisuj hasła — bez potwierdzenia konto nie zadziała.`,
   },
   en: {
     subject: 'Confirm your email address — ABC Wspinania',
@@ -108,7 +108,27 @@ const VERIFY: Record<EmailLanguage, AccountCopy> = {
     body: 'Thank you for creating an account. Click the button and enter the password you chose — we will confirm your address and log you in.',
     action: 'Confirm address',
     note: (h) =>
-      `The link works for ${h} hours. If you did not create an account, ignore this email and do not enter a password — without confirmation the account will not work.`,
+      `The link works for ${h} hours. If it expires, open it anyway: the page has a button that sends a new one. If you did not create an account, ignore this email and do not enter a password — without confirmation the account will not work.`,
+  },
+}
+
+/** The school changed the account's address: nobody has just signed up. */
+const NEW_ADDRESS: Record<EmailLanguage, AccountCopy> = {
+  pl: {
+    subject: 'Potwierdź nowy adres e-mail — ABC Wspinania',
+    greeting: (name) => (name ? `Cześć ${name}!` : 'Cześć!'),
+    body: 'Zmieniliśmy adres e-mail Twojego konta na ten. Kliknij przycisk i wpisz swoje dotychczasowe hasło — potwierdzimy adres i od razu Cię zalogujemy. Do tego czasu nie da się zalogować, ale konto i zapisy czekają bez zmian.',
+    action: 'Potwierdź nowy adres',
+    note: (h) =>
+      `Link działa przez ${h} godz. Gdy wygaśnie, i tak go kliknij: na stronie będzie przycisk do wysłania nowego. Jeśli nie masz konta w ABC Wspinania, zignoruj tę wiadomość.`,
+  },
+  en: {
+    subject: 'Confirm your new email address — ABC Wspinania',
+    greeting: (name) => (name ? `Hi ${name}!` : 'Hi!'),
+    body: 'We have changed the email address of your account to this one. Click the button and enter your current password — we will confirm the address and log you in. Until then you cannot log in, but your account and bookings are kept as they are.',
+    action: 'Confirm new address',
+    note: (h) =>
+      `The link works for ${h} hours. If it expires, open it anyway: the page has a button that sends a new one. If you have no account at ABC Wspinania, ignore this email.`,
   },
 }
 
@@ -147,6 +167,11 @@ function accountEmail(copy: AccountCopy, lang: EmailLanguage, data: AccountEmail
 /** To a participant who has just registered: confirm the address. */
 export function verifyAccountEmail(lang: EmailLanguage, data: AccountEmailData): Email {
   return accountEmail(VERIFY[lang], lang, data)
+}
+
+/** To a participant whose address the school changed: confirm the new one. */
+export function confirmNewAddressEmail(lang: EmailLanguage, data: AccountEmailData): Email {
+  return accountEmail(NEW_ADDRESS[lang], lang, data)
 }
 
 /** To a participant who asked for a new password. */

@@ -601,7 +601,7 @@ export interface Booking {
   createdAt: string;
 }
 /**
- * Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i musi kliknąć go w ciągu 7 dni; nadchodzące zapisy przechodzą na nowy adres same.
+ * Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i do tego czasu się nie zaloguje; konto czeka, nie usuwa się samo. Nadchodzące zapisy przechodzą na nowy adres same.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "customers".
@@ -622,6 +622,10 @@ export interface Customer {
    * Ostatnia wysyłka linku do potwierdzenia adresu. Link działa 48 godz.
    */
   verificationSentAt?: string | null;
+  /**
+   * Od tej chwili osoba musi potwierdzić nowy adres, żeby się zalogować. Takie konto nie usuwa się samo.
+   */
+  emailChangedAt?: string | null;
   /**
    * Dokładne brzmienie klauzuli zaakceptowanej przy zakładaniu konta.
    */
@@ -1712,6 +1716,7 @@ export interface CustomersSelect<T extends boolean = true> {
   phone?: T;
   language?: T;
   verificationSentAt?: T;
+  emailChangedAt?: T;
   consentText?: T;
   consentDate?: T;
   updatedAt?: T;

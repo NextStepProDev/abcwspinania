@@ -198,6 +198,7 @@ test('the stale-account query skips confirmed accounts and counts from the lates
   assert.deepEqual(staleUnverifiedWhere(now), {
     and: [
       { _verified: { not_equals: true } },
+      { emailChangedAt: { exists: false } },
       { createdAt: { less_than: cutoff } },
       {
         or: [
