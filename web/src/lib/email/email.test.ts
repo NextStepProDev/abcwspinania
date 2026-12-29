@@ -264,14 +264,18 @@ test('every recipient is sent without consent to open and click tracking', () =>
 
 // --- participant accounts ---------------------------------------------------
 
-import { verifyAccountEmail, resetPasswordEmail } from '@/lib/email/templates'
+import {
+  confirmNewAddressEmail,
+  verifyAccountEmail,
+  resetPasswordEmail,
+} from '@/lib/email/templates'
 import { panelResetLink, publicUrl, tokenLink } from '@/lib/email/links'
 import { PANEL_RESET_LINK_HOURS, Users } from '@/collections/Users'
 
 const account = { firstName: 'Ola', url: 'https://x.pl/konto/potwierdz?token=abc', validHours: 2 }
 
 test('account emails exist in both languages and say different things', () => {
-  for (const make of [verifyAccountEmail, resetPasswordEmail]) {
+  for (const make of [verifyAccountEmail, confirmNewAddressEmail, resetPasswordEmail]) {
     const pl = make('pl', account)
     const en = make('en', account)
     assert.notEqual(pl.subject, en.subject)
@@ -300,7 +304,7 @@ test('no name, no comma-less greeting gap', () => {
 })
 
 test('Polish account emails do not assume the reader is a man', () => {
-  for (const make of [verifyAccountEmail, resetPasswordEmail]) {
+  for (const make of [verifyAccountEmail, confirmNewAddressEmail, resetPasswordEmail]) {
     // Masculine second-person past ("zakładałeś", "prosiłeś"); `\p{L}` because
     // `\b` treats Polish letters as non-word characters and matched "Jeśli".
     assert.doesNotMatch(make('pl', account).text, /łeś(?!\p{L})/u)

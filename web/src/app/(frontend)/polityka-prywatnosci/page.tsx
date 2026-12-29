@@ -177,8 +177,9 @@ export default function PrivacyPolicyPage() {
               </li>
               <li>
                 <strong>Konto</strong> — dopóki go nie usuniesz. Konto niepotwierdzone usuwamy
-                automatycznie po {UNVERIFIED_ACCOUNT_DAYS} dniach. Po usunięciu konta zapisy na
-                kursy zostają w szkole (bez powiązania z kontem) na zasadach opisanych wyżej.
+                automatycznie po {UNVERIFIED_ACCOUNT_DAYS} dniach (nie dotyczy konta, w którym
+                szkoła na Twoją prośbę zmieniła adres). Po usunięciu konta zapisy na kursy zostają w
+                szkole (bez powiązania z kontem) na zasadach opisanych wyżej.
               </li>
               <li>
                 <strong>Newsletter</strong> — do czasu wypisania się. Niepotwierdzony zapis usuwamy

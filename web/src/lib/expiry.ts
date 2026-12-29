@@ -25,12 +25,17 @@ export const UNVERIFIED_ACCOUNT_DAYS = 7
  * grace period ago, AND with no confirmation link sent within it. Counting
  * from the LATEST link, not from registration: someone who asks for a new
  * link on day six must not lose the account while that link still works.
+ *
+ * Never an account whose address the school changed (`emailChangedAt`): it was
+ * confirmed before, and its owner would lose it with the whole history for not
+ * reading an email within a week (29.12.2026).
  */
 export function staleUnverifiedWhere(now: Date, days = UNVERIFIED_ACCOUNT_DAYS): Where {
   const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString()
   return {
     and: [
       { _verified: { not_equals: true } },
+      { emailChangedAt: { exists: false } },
       { createdAt: { less_than: cutoff } },
       {
         or: [

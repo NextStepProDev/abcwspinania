@@ -306,7 +306,11 @@ role will not turn a participant into an administrator. Cost: rule 28.
   the next login claimed the new address's bookings without proof. Now an email
   change logs the account out, kills the reset link, sets `_verified` to false
   and emails a confirmation link; the account's upcoming bookings take the new
-  address. Unconfirmed for 7 days = deleted like any other (the bookings stay).
+  address. **Such an account is never deleted for being unconfirmed**
+  (`emailChangedAt`, `staleUnverifiedWhere`): for half a day it was, like an
+  abandoned sign-up — the owner would have lost the account and its history for
+  not reading an email within a week (Mateusz, 29.12.2026). Its email has its own
+  text (`confirmNewAddressEmail`); an expired link offers a new one by a button.
   Passwords need nothing of ours: Payload ends the sessions itself on a change
   and on a reset (checked in 3.97.0).
 - **"Usuń konto" in Moje konto** (`/konto/usun`, since 04.10.2026). Requires

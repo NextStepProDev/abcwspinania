@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 
 import { requestPasswordReset, resendVerification } from '@/app/(frontend)/konto/actions'
+import { deleteStaleUnverifiedAccounts } from '@/lib/accountCleanup'
 
 import {
   cleanup,
@@ -458,12 +459,42 @@ test('a participant’s new address: unconfirmed, logged out, the old links dead
     [address],
   )
   assert.match(outbox[0].text, new RegExp(row._verificationToken!))
+  assert.match(outbox[0].subject, /nowy adres/)
   const read = (id: number) =>
     payload.findByID({ collection: 'bookings', id, depth: 0, overrideAccess: true })
   const moved = await read(booking.id)
   assert.equal(moved.email, address)
   assert.equal(moved.customer, customer.id)
   assert.equal((await read(other.id)).customer ?? null, null)
+
+  // Unconfirmed a month later: a sign-up nobody finished is deleted, this
+  // account stays — also after its address was changed again meanwhile.
+  for (const to of [email('moved-again'), address])
+    await payload.update({
+      collection: 'customers',
+      id: customer.id,
+      data: { email: to },
+      overrideAccess: true,
+    })
+  const longAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+  const abandoned = await unconfirmedAccount('abandoned', longAgo)
+  for (const id of [customer.id, abandoned.id])
+    await payload.db.updateOne({
+      collection: 'customers',
+      id,
+      data: { createdAt: longAgo.toISOString(), verificationSentAt: longAgo.toISOString() },
+    })
+  await deleteStaleUnverifiedAccounts()
+  const { docs: left } = await payload.find({
+    collection: 'customers',
+    where: { id: { in: [customer.id, abandoned.id] } },
+    limit: 5,
+    overrideAccess: true,
+  })
+  assert.deepEqual(
+    left.map((c) => c.id),
+    [customer.id],
+  )
 
   // Anything else changed leaves the account as it was.
   await payload.db.updateOne({

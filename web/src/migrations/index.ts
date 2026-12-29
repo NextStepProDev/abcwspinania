@@ -23,6 +23,7 @@ import * as migration_20261024_184632_bookings_session_start from './20261024_18
 import * as migration_20261024_185634_bookings_participant from './20261024_185634_bookings_participant';
 import * as migration_20261127_011413_broadcasts_upcoming_split from './20261127_011413_broadcasts_upcoming_split';
 import * as migration_20261127_230040_hero_photos from './20261127_230040_hero_photos';
+import * as migration_20261229_131029_account_email_changed_at from './20261229_131029_account_email_changed_at';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261127_230040_hero_photos.up,
     down: migration_20261127_230040_hero_photos.down,
-    name: '20261127_230040_hero_photos'
+    name: '20261127_230040_hero_photos',
+  },
+  {
+    up: migration_20261229_131029_account_email_changed_at.up,
+    down: migration_20261229_131029_account_email_changed_at.down,
+    name: '20261229_131029_account_email_changed_at'
   },
 ];

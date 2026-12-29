@@ -7,6 +7,7 @@ import { publicUrl, tokenLink } from '@/lib/email/links'
 import {
   accountExistsEmail,
   resetPasswordEmail,
+  confirmNewAddressEmail,
   verifyAccountEmail,
   type Email,
 } from '@/lib/email/templates'
@@ -81,6 +82,7 @@ export async function sendVerificationLink(
   req?: Partial<PayloadRequest>,
 ): Promise<void> {
   if (!(await mayEmail(payload, 'verify', customer.id, req))) return
+  const verifyEmail = customer.emailChangedAt ? confirmNewAddressEmail : verifyAccountEmail
   const token = crypto.randomBytes(20).toString('hex')
   await payload.db.updateOne({
     collection: 'customers',
@@ -91,7 +93,7 @@ export async function sendVerificationLink(
   await send(
     payload,
     customer.email,
-    verifyAccountEmail(customer.language, {
+    verifyEmail(customer.language, {
       firstName: customer.firstName,
       url: tokenLink('/konto/potwierdz', token),
       validHours: VERIFY_LINK_HOURS,

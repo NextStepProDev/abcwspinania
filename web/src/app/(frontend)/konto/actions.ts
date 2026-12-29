@@ -199,7 +199,7 @@ export async function logIn(
         values,
         unverified: true,
         message:
-          'Najpierw potwierdź adres e-mail — kliknij link z maila, który wysłaliśmy po założeniu konta. Nie ma go albo wygasł? Wyślij nowy poniżej.',
+          'Najpierw potwierdź adres e-mail — kliknij link z maila, który wysłaliśmy na ten adres. Nie ma go albo wygasł? Wyślij nowy poniżej.',
       }
     }
     // ONE message for a wrong password and a locked account. Payload checks
