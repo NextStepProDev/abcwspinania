@@ -328,8 +328,30 @@ test('bookings are anonymized five years after their course’s year; newer ones
   const owner = await makeCustomer('retention-owner')
   const onAccount = await makeBooking(old.id, 'retention-owner', { customer: owner.id })
   const before = outbox.length
+  // One contract of the expired booking alone, one shared with a booking that stays.
+  const contracts = await Promise.all(
+    [[expired.id], [waiting.id, onAccount.id]].map((bookings) =>
+      payload.create({
+        collection: 'camp-contracts',
+        data: { bookings, fileName: 'umowa.pdf', signed: true, pdf: 'JVBERg==' },
+        overrideAccess: true,
+      }),
+    ),
+  )
+  cleanup(() => removeWhere('camp-contracts', { id: { in: contracts.map((c) => c.id) } }))
 
   await anonymizeExpiredBookings()
+
+  const { docs: contractsLeft } = await payload.find({
+    collection: 'camp-contracts',
+    where: { id: { in: contracts.map((c) => c.id) } },
+    depth: 0,
+    overrideAccess: true,
+  })
+  assert.deepEqual(
+    contractsLeft.map((c) => [c.id, c.bookings]),
+    [[contracts[1].id, [onAccount.id]]],
+  )
 
   const byId = async (id: number) =>
     payload.findByID({ collection: 'bookings', id, depth: 0, overrideAccess: true })

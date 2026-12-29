@@ -164,7 +164,8 @@ export default function PrivacyPolicyEnglishPage() {
               <li>
                 <strong>Camp bookings</strong> — as course bookings: {BOOKING_RETENTION_YEARS} years
                 from the end of the camp&apos;s year, then the parent&apos;s and the child&apos;s
-                personal data is removed from them (the address and the date of birth included).
+                personal data is removed from them (the address and the date of birth included),
+                together with the copy of the contract we sent.
               </li>
               <li>
                 <strong>The child&apos;s PESEL number and health information</strong> from the

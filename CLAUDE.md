@@ -75,6 +75,7 @@ CMS container and no `api.*` subdomain.
 | `Customers` | `customers` | **own account only** | participant accounts (login on the site) |
 | `Bookings` | `bookings` | **own bookings only** | course and camp bookings — personal data |
 | `CampRegistrations` | `camp-registrations` | **no** | the camp registration form — the child's PESEL and health |
+| `CampContracts` | `camp-contracts` | **no** | the camp contract as emailed (PDF in the database); hidden in the menu |
 | `Broadcasts` | `broadcasts` | **no** | "Wysyłki" — messages to groups |
 | `BroadcastDeliveries` | `broadcast-deliveries` | **no** | recipients of each broadcast and the queue state; hidden in the menu |
 | `Users` | `users` | **no** | panel accounts |

@@ -5,8 +5,9 @@ import { contractOf, findByToken, openChildren, pdfResponse } from '@/lib/campRe
 import { takeToken, type Bucket } from '@/lib/rateLimit'
 
 /**
- * The PDF is built anew on every visit, fonts and all — the most work one
- * address of the site can cost the server. Five at once, then one a minute,
+ * The PDF is several hundred kilobytes read from the database, or — for one
+ * sent before 0.14.0 — built anew, fonts and all: the most work one address of
+ * the site can cost the server. Five at once, then one a minute,
  * per booking: a parent never notices, a script with one link stops there
  * (audit, 26.12.2026). Only for links that work, so made-up ones cannot fill
  * the memory. A module variable is enough: this route alone uses it.

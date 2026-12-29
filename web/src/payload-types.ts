@@ -73,6 +73,7 @@ export interface Config {
     sessions: Session;
     bookings: Booking;
     'camp-registrations': CampRegistration;
+    'camp-contracts': CampContract;
     broadcasts: Broadcast;
     'broadcast-deliveries': BroadcastDelivery;
     posts: Post;
@@ -106,6 +107,7 @@ export interface Config {
     sessions: SessionsSelect<false> | SessionsSelect<true>;
     bookings: BookingsSelect<false> | BookingsSelect<true>;
     'camp-registrations': CampRegistrationsSelect<false> | CampRegistrationsSelect<true>;
+    'camp-contracts': CampContractsSelect<false> | CampContractsSelect<true>;
     broadcasts: BroadcastsSelect<false> | BroadcastsSelect<true>;
     'broadcast-deliveries': BroadcastDeliveriesSelect<false> | BroadcastDeliveriesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
@@ -682,6 +684,19 @@ export interface CampRegistration {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "camp-contracts".
+ */
+export interface CampContract {
+  id: number;
+  bookings: (number | Booking)[];
+  fileName: string;
+  signed: boolean;
+  pdf: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Wiadomości do grup: zapisanych na termin, wszystkich z nadchodzącymi kursami, obozami (albo obu naraz) albo newslettera. Zapisz, wyślij próbnie do siebie, potem „Wyślij”.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1134,6 +1149,10 @@ export interface PayloadLockedDocument {
         value: number | CampRegistration;
       } | null)
     | ({
+        relationTo: 'camp-contracts';
+        value: number | CampContract;
+      } | null)
+    | ({
         relationTo: 'broadcasts';
         value: number | Broadcast;
       } | null)
@@ -1431,6 +1450,18 @@ export interface CampRegistrationsSelect<T extends boolean = true> {
   activitiesConsentText?: T;
   consentText?: T;
   consentDate?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "camp-contracts_select".
+ */
+export interface CampContractsSelect<T extends boolean = true> {
+  bookings?: T;
+  fileName?: T;
+  signed?: T;
+  pdf?: T;
   updatedAt?: T;
   createdAt?: T;
 }

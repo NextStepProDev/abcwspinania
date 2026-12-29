@@ -321,8 +321,17 @@ The whole path works without an account; an account for those who want one.
   change in the panel — and so does the balance ("zostało X zł" in the deposit
   email and reminder, and on "Moje konto": `bookingPrice`, since 27.11.2026;
   before, it followed the new price while the signed contract said the old);
-  the rest (parent, address, list of children) is built
-  from the booking's current data on every download. Without a price for the
+  **the whole file is kept as emailed** (`camp-contracts`, `lib/sentContract.ts`,
+  since 29.12.2026, 0.14.0) — until then the rest (parent, address, list of
+  children) was built from the booking's current data on every download, so the
+  school held a different contract than the parent under the same date. In the
+  database, not in uploads: it goes with its last booking and sits in the same
+  backup, and a new file in the volume would make the nightly backup copy every
+  photo again. ~370 kB each. Deleting is ONE statement after the booking is gone
+  (`deleteOrphanedContracts`): "who is left?" and then a write left the contract
+  behind when two siblings were deleted with one click. Still built from the
+  booking: a contract from before 0.14.0, and one that went without the stamp —
+  the first signed download replaces it. Without a price for the
   turnus the contract does not go — the transfer email does, and the school
   sees it in "Maile, które nie doszły" (the reason as text: `recordEmailIssue`
   with a string saves it unchanged). Download: the school

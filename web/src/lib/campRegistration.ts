@@ -19,6 +19,12 @@ import {
   type ContractData,
 } from '@/lib/campContract'
 import { contractPdf } from '@/lib/contractPdf'
+import {
+  keepSentContract,
+  replaceUnsigned,
+  sentContractOf,
+  type ContractFile,
+} from '@/lib/sentContract'
 import { readPrivateFile } from '@/lib/privateFiles'
 import { markSignature, signatureMarkText } from '@/lib/signatureMark'
 import { idOf, recordEmailIssue } from '@/lib/bookingEffects'
@@ -487,6 +493,21 @@ export async function sendRegistrationEmails(
           data: { contractSentAt: sentAt.toISOString(), contractPrice: price },
         })
       }
+      // The very file the parent gets. Without it the email still goes, and a
+      // download is built from the booking, as before 0.14.0.
+      await keepSentContract(
+        payload,
+        saved.bookings.map((b) => b.id),
+        contract,
+      ).catch((error) => {
+        payload.logger.error({ err: error }, 'Failed to keep a sent contract')
+        return recordEmailIssue(
+          payload,
+          lead.id,
+          'Umowa poszła, ale jej kopia nie zapisała się w panelu',
+          'poproś rodzica o tę z maila; umowa pobrana z zapisu powstaje z aktualnych danych',
+        )
+      })
     } else {
       await recordEmailIssue(
         payload,
@@ -780,15 +801,30 @@ export async function deleteExpiredRegistrations(
 // --- the contract to download -------------------------------------------------------
 
 /**
- * The contract of the sign-up `booking` belongs to, as sent — the children
- * sharing its link that have a place, the price and the day stored when it
- * went out. Before it went out, a preview with today's date and the current
- * price (the school may look at it in the panel). Null without a price.
+ * The contract of the sign-up `booking` belongs to: the very file that was
+ * emailed (`sentContract.ts`). Before it went out, a preview with today's date
+ * and the current price (the school may look at it in the panel). Null without
+ * a price.
+ *
+ * Two that went out are still built from the booking, with the day and price
+ * stored then: one from before 0.14.0 (no file was kept), and one that went
+ * without the organiser's signature — the school is told to send the parent a
+ * signed one from here, and that one is kept from then on.
  */
-export async function contractOf(
+export async function contractOf(payload: Payload, booking: Booking): Promise<ContractFile | null> {
+  const kept = booking.contractSentAt ? await sentContractOf(payload, booking.id) : null
+  if (kept?.signed) return kept
+  const built = await contractFromBooking(payload, booking)
+  if (!kept) return built
+  if (!built?.signed) return kept
+  await replaceUnsigned(payload, kept.id, built)
+  return built
+}
+
+async function contractFromBooking(
   payload: Payload,
   booking: Booking,
-): Promise<{ bytes: Uint8Array; fileName: string; signed: boolean } | null> {
+): Promise<ContractFile | null> {
   const sessionId = idOf(booking.session)
   if (!sessionId) return null
   const session = await payload

@@ -31,6 +31,8 @@ export interface SentEmail {
   fromName?: string
   /** File names of the attachments (the camp contract). */
   attachments: string[]
+  /** The first attachment's bytes. */
+  file?: Uint8Array
 }
 
 type Cleanup = () => Promise<unknown>
@@ -61,6 +63,7 @@ payload.sendEmail = (async (message: Record<string, unknown>) => {
     attachments: ((message.attachments as { filename: string }[] | undefined) ?? []).map(
       (a) => a.filename,
     ),
+    file: (message.attachments as { content?: Uint8Array }[] | undefined)?.[0]?.content,
   })
 }) as Payload['sendEmail']
 

@@ -15,6 +15,7 @@ import { Newsletter } from './Newsletter'
 import { Customers } from './Customers'
 import { Bookings } from './Bookings'
 import { CampRegistrations } from './CampRegistrations'
+import { CampContracts } from './CampContracts'
 import { PrivateFiles } from './PrivateFiles'
 import { Broadcasts } from './Broadcasts'
 import { BroadcastDeliveries } from './BroadcastDeliveries'
@@ -32,6 +33,7 @@ export const collections: CollectionConfig[] = [
   Sessions,
   Bookings,
   CampRegistrations,
+  CampContracts,
   Broadcasts,
   BroadcastDeliveries,
   Posts,
