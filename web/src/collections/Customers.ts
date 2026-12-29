@@ -67,7 +67,10 @@ export const Customers: CollectionConfig = {
     description:
       'Konta osób zapisujących się na kursy i obozy. Zakładają je same na stronie — tu tylko podgląd i pomoc. Po zmianie adresu e-mail osoba dostaje na nowy adres link do potwierdzenia i do tego czasu się nie zaloguje; konto czeka, nie usuwa się samo. Nadchodzące zapisy przechodzą na nowy adres same.',
     // "Dane osoby" — a copy of a person's data, or its erasure (`lib/personErasure.ts`).
-    components: { beforeList: ['/components/admin/ErasePersonPanel#ErasePersonPanel'] },
+    components: {
+      beforeList: ['/components/admin/ErasePersonPanel#ErasePersonPanel'],
+      edit: { SaveButton: '/components/admin/AddressCheckSaveButton#AddressCheckSaveButton' },
+    },
   },
   endpoints: [
     { path: '/erase', method: 'get', handler: erasureSummaryHandler },
@@ -148,7 +151,16 @@ export const Customers: CollectionConfig = {
         await sendVerificationLink(req.payload, doc, req).catch((err) =>
           req.payload.logger.error({ err }, 'Failed to send a link to a changed address'),
         )
-        return doc
+        // The link's own write moved `updatedAt` past the one the panel gets back
+        // from this save: the next edit was stopped with "changed by another user".
+        const { updatedAt, verificationSentAt } = await req.payload.findByID({
+          collection: 'customers',
+          id: doc.id,
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })
+        return { ...doc, updatedAt, verificationSentAt }
       },
     ],
   },

@@ -27,6 +27,7 @@ import { BookingStatusCell as BookingStatusCell_9ca1a4f5c0ba98f89d83789886169772
 import { RegistrationPanel as RegistrationPanel_0072ff89773bd7cd6e1d2959ea874462 } from '../../../components/admin/RegistrationPanel'
 import { InvoicePanel as InvoicePanel_43c7425d2f7db74988c6f7a240f57548 } from '../../../components/admin/InvoicePanel'
 import { BookingsListDescription as BookingsListDescription_d3fafc7e664960568556e2a30ad5fd5f } from '../../../components/admin/BookingsListDescription'
+import { AddressCheckSaveButton as AddressCheckSaveButton_a874ce05a4787d55bc690a27c203a396 } from '../../../components/admin/AddressCheckSaveButton'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BroadcastPanel as BroadcastPanel_2e31b951a72a8d8f46f82db3940b68c3 } from '../../../components/admin/BroadcastPanel'
 import { MessageStatusCell as MessageStatusCell_d331ab206ed08f2e8664da7c24f6b3a3 } from '../../../components/admin/MessageStatusCell'
@@ -67,6 +68,7 @@ export const importMap = {
   "/components/admin/RegistrationPanel#RegistrationPanel": RegistrationPanel_0072ff89773bd7cd6e1d2959ea874462,
   "/components/admin/InvoicePanel#InvoicePanel": InvoicePanel_43c7425d2f7db74988c6f7a240f57548,
   "/components/admin/BookingsListDescription#BookingsListDescription": BookingsListDescription_d3fafc7e664960568556e2a30ad5fd5f,
+  "/components/admin/AddressCheckSaveButton#AddressCheckSaveButton": AddressCheckSaveButton_a874ce05a4787d55bc690a27c203a396,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/BroadcastPanel#BroadcastPanel": BroadcastPanel_2e31b951a72a8d8f46f82db3940b68c3,
   "/components/admin/MessageStatusCell#MessageStatusCell": MessageStatusCell_d331ab206ed08f2e8664da7c24f6b3a3,
