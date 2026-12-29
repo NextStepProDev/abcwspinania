@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useId, useState } from 'react'
+import { useActionState, useEffect, useId, useRef, useState } from 'react'
 
 import { CONSENT_TEXT } from '@/lib/consent'
 import { TOPICS } from '@/lib/topics'
@@ -46,6 +46,12 @@ export function ContactForm({
   // had nothing to announce. `useId()` takes the burden of watching for this
   // off us on every new field name.
   const prefix = useId()
+  // When the form appeared, for `checkFillTime`. A failed send does not restart
+  // the clock: the component stays mounted.
+  const shownAt = useRef(0)
+  useEffect(() => {
+    shownAt.current = performance.now()
+  }, [])
   const fieldId = (name: string) => `${prefix}-${name}`
 
   if (state.status === 'sent') {
@@ -64,6 +70,11 @@ export function ContactForm({
   return (
     <form
       action={action}
+      // Runs before React collects the form's data for the action.
+      onSubmit={(e) => {
+        const field = e.currentTarget.elements.namedItem('filledMs') as HTMLInputElement
+        field.value = String(Math.round(performance.now() - shownAt.current))
+      }}
       noValidate
       className="flex flex-col gap-5 rounded-2xl border border-rock-200 bg-white p-6 lg:p-8"
     >
@@ -205,6 +216,8 @@ export function ContactForm({
         aria-hidden="true"
         hidden
       />
+
+      <input type="hidden" name="filledMs" defaultValue="" />
 
       <div className="flex flex-col gap-1.5">
         <label

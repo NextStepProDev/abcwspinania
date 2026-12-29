@@ -60,12 +60,42 @@ const EMAIL_PATTERN =
 export const ACCOUNT_CONSENT_MISSING = 'Bez tej zgody nie możemy prowadzić konta.'
 export const BOOKING_CONSENT_MISSING = 'Bez tej zgody nie możemy przyjąć zapisu.'
 
+/**
+ * A web address in a contact message: spam that gets past the honeypot carries
+ * one (29.12.2026, every suspicious message in production). The visitor is told
+ * to remove it rather than silently dropped — a real person may paste a link.
+ */
+const LINK = /https?:\/\/|\bwww\./i
+
+const LINK_REFUSED = 'Usuń z wiadomości adresy stron (linki) i wyślij jeszcze raz.'
+
+/** The shortest time a person needs to fill in the contact form. */
+export const MIN_FILL_MS = 5000
+
+/**
+ * The second bot trap of the contact form: how long it was on screen before it
+ * was sent. The browser measures it (the page is cached, so the server cannot),
+ * which means a script can lie — this stops only the lazy ones. Returns what to
+ * tell the visitor, or null.
+ */
+export function checkFillTime(value: string): string | null {
+  // Empty: sent without JavaScript, or before the page finished loading.
+  if (!/^\d+$/.test(value)) {
+    return 'Nie udało się wysłać. Poczekaj kilka sekund i spróbuj jeszcze raz (formularz wymaga włączonego JavaScriptu) albo zadzwoń.'
+  }
+  if (Number(value) < MIN_FILL_MS) {
+    return 'Formularz wysłany bardzo szybko. Odczekaj kilka sekund i wyślij jeszcze raz.'
+  }
+  return null
+}
+
 export function validateContact(data: ContactFormData): ValidationErrors {
   const errors: ValidationErrors = {}
 
   const name = data.name.trim()
   if (!name) errors.name = 'Podaj imię.'
   else if (name.length > LIMITS.name) errors.name = `Imię może mieć najwyżej ${LIMITS.name} znaków.`
+  else if (LINK.test(name)) errors.name = 'Wpisz imię bez adresów stron.'
 
   const email = checkEmail(data.email)
   if (email) errors.email = email
@@ -77,6 +107,7 @@ export function validateContact(data: ContactFormData): ValidationErrors {
   if (!message) errors.message = 'Napisz, w czym możemy pomóc.'
   else if (message.length > LIMITS.message)
     errors.message = `Wiadomość może mieć najwyżej ${LIMITS.message} znaków.`
+  else if (LINK.test(message)) errors.message = LINK_REFUSED
 
   const preferredDate = data.preferredDate.trim()
   if (preferredDate.length > LIMITS.preferredDate)
