@@ -433,12 +433,20 @@ test('a participant’s new address: unconfirmed, logged out, the old links dead
   // Booked by a stranger or by the person, without an account: not theirs yet.
   const other = await makeBooking(session.id, 'moved')
   outbox.length = 0
-  await payload.update({
+  const answer = await payload.update({
     collection: 'customers',
     id: customer.id,
     data: { email: address, _verified: true },
     overrideAccess: true,
   })
+  // The panel compares this date on the next edit; an older one reads as
+  // somebody else's change and blocks the page.
+  const kept = await payload.findByID({
+    collection: 'customers',
+    id: customer.id,
+    overrideAccess: true,
+  })
+  assert.equal(answer.updatedAt, kept.updatedAt)
   const row = (await payload.db.findOne({
     collection: 'customers',
     where: { id: { equals: customer.id } },

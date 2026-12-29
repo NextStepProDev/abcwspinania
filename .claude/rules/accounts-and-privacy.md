@@ -311,6 +311,13 @@ role will not turn a participant into an administrator. Cost: rule 28.
   abandoned sign-up — the owner would have lost the account and its history for
   not reading an email within a week (Mateusz, 29.12.2026). Its email has its own
   text (`confirmNewAddressEmail`); an expired link offers a new one by a button.
+  **Emails and the camp form link go to the new address at once, before it is
+  confirmed** — deliberately: an address is usually changed because the old one
+  does not work. Confirming guards only the login. Against a typo the panel asks
+  before saving, showing the address (`AddressCheckSaveButton`,
+  `lib/addressQuestion.ts`, both collections; the booking's email is out of bulk
+  edit, which does not ask). On a Payload bump: change an address in both and
+  see the question, with Cmd+S too.
   Passwords need nothing of ours: Payload ends the sessions itself on a change
   and on a reset (checked in 3.97.0).
 - **"Usuń konto" in Moje konto** (`/konto/usun`, since 04.10.2026). Requires

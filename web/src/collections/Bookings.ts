@@ -121,6 +121,7 @@ export const Bookings: CollectionConfig = {
     description: BOOKINGS_DESCRIPTION,
     components: {
       Description: '/components/admin/BookingsListDescription#BookingsListDescription',
+      edit: { SaveButton: '/components/admin/AddressCheckSaveButton#AddressCheckSaveButton' },
     },
     listSearchableFields: ['label', 'email', 'phone'],
     // Anonymized bookings (five years after the course, `lib/expiry.ts`) are
@@ -434,6 +435,8 @@ export const Bookings: CollectionConfig = {
           label: 'E-mail',
           admin: {
             width: '50%',
+            // "Edytuj wiele" saves without the question about the address.
+            disableBulkEdit: true,
             description:
               'Można pominąć przy zapisie telefonicznym — wtedy ta osoba nie dostaje maili ani wysyłek. Zmiana adresu przy obozie zmienia go całemu rodzeństwu z tego zgłoszenia: stary link do formularza przestaje działać, a nowy idzie od razu na nowy adres.',
           },
