@@ -1,8 +1,11 @@
 export interface SessionChoice {
   id: number
   dates: string
-  /** "3 wolne", "brak miejsc — lista rezerwowa", "zapytaj o miejsca". */
-  spots: string
+  /** Where and for how much — given by the course form only. */
+  location?: string | null
+  price?: string
+  /** "3 wolne", "brak miejsc — lista rezerwowa", "zapytaj o miejsca"; null = nothing to say. */
+  spots: string | null
   full: boolean
   note: string | null
   /** Places left, counted — null without a capacity. The camp form warns with it. */
@@ -49,17 +52,23 @@ export function SessionChoices({
             onChange={() => onChoose?.(s.id)}
             className="size-4 shrink-0"
           />
-          {/* On a phone the places go under the date — beside it, "1 wolne"
-              broke into two lines and the date into three. */}
+          {/* On a phone the price and the places go under the date — beside it,
+              "1 wolne" broke into two lines and the date into three. */}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <span>
               <span className="font-medium tabular-nums">{s.dates}</span>
+              {s.location && <span className="block text-sm text-rock-600">{s.location}</span>}
               {s.note && <span className="block text-sm text-rock-600">{s.note}</span>}
             </span>
-            <span
-              className={`text-sm sm:shrink-0 sm:text-right ${s.full ? 'text-rock-400' : 'text-available-text'}`}
-            >
-              {s.spots}
+            <span className="sm:shrink-0 sm:text-right">
+              {s.price && <span className="block font-medium tabular-nums">{s.price}</span>}
+              {s.spots && (
+                <span
+                  className={`block text-sm ${s.full ? 'text-rock-400' : 'text-available-text'}`}
+                >
+                  {s.spots}
+                </span>
+              )}
             </span>
           </span>
         </label>

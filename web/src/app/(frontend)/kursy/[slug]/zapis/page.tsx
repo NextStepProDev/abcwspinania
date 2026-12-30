@@ -5,8 +5,9 @@ import { TextLink } from '@/components/AccountForm'
 import { Container } from '@/components/Ui'
 import { accountPageMetadata, getCurrentCustomer } from '@/lib/auth'
 import { getCourse, getSessionsForCourse } from '@/lib/content'
-import { formatDateRange, formatSpotsLeft } from '@/lib/format'
+import { formatDateRange, formatPriceLabel } from '@/lib/format'
 import type { SessionChoice } from '@/components/SessionChoices'
+import { sessionDetails } from '@/components/SessionTable'
 import { BookingForm } from './BookingForm'
 
 /** A form page — nothing for a search engine; the course page is indexed. */
@@ -35,13 +36,18 @@ export default async function BookingPage({ params, searchParams }: Props) {
     searchParams,
   ])
 
-  // `spotsLeft` is already counted from the bookings (lib/bookingEffects.ts).
+  // Date, place and price, without the number of free places (Krzysiek,
+  // 30.12.2026). A full date still says so: signing up there means the
+  // waiting list.
   const choices: SessionChoice[] = sessions.map((s) => {
-    const full = s.status === 'waitlist' || (typeof s.spotsLeft === 'number' && s.spotsLeft <= 0)
+    // The query gives only the course's id; its place and price are the default.
+    const { soldOut: full, location, price, priceFrom } = sessionDetails({ ...s, course })
     return {
       id: s.id,
       dates: formatDateRange(s.startDate, s.endDate),
-      spots: full ? 'brak miejsc — lista rezerwowa' : formatSpotsLeft(s.spotsLeft),
+      location,
+      price: formatPriceLabel(price, priceFrom),
+      spots: full ? 'brak miejsc — lista rezerwowa' : null,
       full,
       note: s.note ?? null,
     }
