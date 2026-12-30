@@ -21,3 +21,17 @@ export function endDateNotBeforeStart(
     ? true
     : 'Data „Do” nie może być wcześniejsza niż „Od”.'
 }
+
+/**
+ * The month the „Do” calendar opens on: that of „Od”, unless „Do” already holds
+ * a day that fits — then its own (undefined leaves that to the calendar). A date
+ * left over from before does not count: "Zduplikuj" copies both days, and after
+ * a new „Od” the calendar would open on the old month with every day greyed out.
+ */
+export function endCalendarOpensOn(start: unknown, end: unknown): Date | undefined {
+  if (!start) return undefined
+  const from = new Date(String(start))
+  if (Number.isNaN(from.getTime())) return undefined
+  const fits = end && endDateNotBeforeStart(end, { siblingData: { startDate: start } }) === true
+  return fits ? undefined : from
+}

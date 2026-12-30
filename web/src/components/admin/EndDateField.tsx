@@ -3,14 +3,16 @@
 import { DateTimeField, useFormFields } from '@payloadcms/ui'
 import type { DateFieldClientComponent } from 'payload'
 
+import { endCalendarOpensOn } from '@/lib/sessionDates'
+
 /**
  * "Do" — Payload's own date field that knows about "Od": its calendar opens on
  * the month the session starts in, not on today's (Krzysiek, 30.12.2026), and
  * the days before the start cannot be picked. The save refuses those too
  * (`endDateNotBeforeStart`); here the school sees it before clicking.
  *
- * `openToDate` only while "Do" is empty: it wins over the chosen day, so a
- * saved session would open on the wrong month.
+ * `openToDate` wins over the chosen day, so it is given only when "Do" is empty
+ * or left behind by a new "Od" (`endCalendarOpensOn`).
  */
 export const EndDateField: DateFieldClientComponent = (props) => {
   const start = useFormFields(([fields]) => fields?.startDate?.value)
@@ -22,7 +24,7 @@ export const EndDateField: DateFieldClientComponent = (props) => {
   const picker = admin?.date as { overrides?: object } | undefined
   const date = {
     ...picker,
-    overrides: { ...picker?.overrides, minDate: from, ...(end ? {} : { openToDate: from }) },
+    overrides: { ...picker?.overrides, minDate: from, openToDate: endCalendarOpensOn(start, end) },
   }
   return (
     <DateTimeField

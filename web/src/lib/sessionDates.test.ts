@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { endDateNotBeforeStart } from '@/lib/sessionDates'
+import { endCalendarOpensOn, endDateNotBeforeStart } from '@/lib/sessionDates'
 
 const MESSAGE = 'Data „Do” nie może być wcześniejsza niż „Od”.'
 const check = (startDate: unknown, endDate: unknown) =>
@@ -37,4 +37,15 @@ test('days are compared in Poland whatever hour the date was stored at', () => {
 
 test('a start date not yet picked leaves the end alone (the start field reports itself)', () => {
   assert.equal(check(undefined, '2027-06-25T12:00:00.000Z'), true)
+})
+
+test('the „Do” calendar opens on the month of „Od”, or of a „Do” that still fits', () => {
+  const start = '2027-03-30T10:00:00.000Z'
+  assert.equal(endCalendarOpensOn(start, null)?.toISOString(), start)
+  assert.equal(endCalendarOpensOn(start, '2027-04-02T10:00:00.000Z'), undefined)
+  assert.equal(endCalendarOpensOn(start, start), undefined)
+  // Copied by "Zduplikuj", then „Od” moved past it.
+  assert.equal(endCalendarOpensOn(start, '2027-01-06T11:00:00.000Z')?.toISOString(), start)
+  assert.equal(endCalendarOpensOn(null, null), undefined)
+  assert.equal(endCalendarOpensOn('nonsense', null), undefined)
 })
