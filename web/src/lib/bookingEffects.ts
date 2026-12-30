@@ -43,7 +43,7 @@ function idOf(value: number | { id: number } | null | undefined): number | null 
  * capacity, writes `spotsLeft` and switches `open` ↔ `waitlist` to match.
  * Cancelled and finished sessions are left alone — they are off the site,
  * and the school set them on purpose. Without a capacity nothing is written:
- * the site keeps saying "ask about places".
+ * the site keeps saying "ask about places". Returns what was counted, or null.
  *
  * The session's row is held from the read to the write: the school calling a
  * date off at the moment of a sign-up was overwritten with "open" again
@@ -54,7 +54,7 @@ export async function recountSession(
   payload: Payload,
   sessionId: number,
   req?: Req,
-): Promise<void> {
+): Promise<Pick<Session, 'spotsLeft' | 'status'> | null> {
   if (req && (await req.transactionID)) {
     const tx = await txOf(payload, req)
     await tx.execute(sql`SELECT id FROM sessions WHERE id = ${sessionId} FOR NO KEY UPDATE`)
@@ -67,8 +67,8 @@ export async function recountSession(
     req,
     overrideAccess: true,
   })
-  if (!session || session.capacity === null || session.capacity === undefined) return
-  if (session.status !== 'open' && session.status !== 'waitlist') return
+  if (!session || session.capacity === null || session.capacity === undefined) return null
+  if (session.status !== 'open' && session.status !== 'waitlist') return null
 
   const { totalDocs } = await payload.count({
     collection: 'bookings',
@@ -80,12 +80,13 @@ export async function recountSession(
   })
   const spots = availability(session.capacity, totalDocs)
   const status = spots.full ? 'waitlist' : 'open'
-  if (session.spotsLeft === spots.spotsLeft && session.status === status) return
+  const counted = { spotsLeft: spots.spotsLeft, status } as const
+  if (session.spotsLeft === spots.spotsLeft && session.status === status) return counted
 
   await payload.update({
     collection: 'sessions',
     id: sessionId,
-    data: { spotsLeft: spots.spotsLeft, status },
+    data: counted,
     req,
     overrideAccess: true,
     // Our own write — the Sessions hook must not recount again in response.
@@ -95,6 +96,7 @@ export async function recountSession(
   await announceFreedPlace(payload, session, spots.spotsLeft, req).catch((error) =>
     payload.logger.error({ err: error }, 'Failed to announce a freed place'),
   )
+  return counted
 }
 
 /**

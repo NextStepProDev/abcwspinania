@@ -4,6 +4,7 @@ import { recountSession } from '../lib/bookingEffects'
 import { exportSessionHandler } from '../lib/sessionExport'
 
 import { anyone, isAdmin } from '../lib/access'
+import { withoutHandSetSpots } from '../lib/bookings'
 import { endDateNotBeforeStart } from '../lib/sessionDates'
 
 /** "Zduplikuj" makes the next turnus: what belongs to this one starts again. */
@@ -24,6 +25,11 @@ const clearOnDuplicate: FieldHook = () => null
  * bookings, and `open` ↔ `waitlist` switches by itself. A phone booking
  * counts once the school adds it under "Zapisy". Without a capacity nothing
  * is counted and the site says "ask about places".
+ *
+ * With a capacity a hand-set number never sticks, on ANY save (30.12.2026).
+ * Until then only a changed capacity recounted: "0 left, waiting list" typed
+ * on a second save stayed in the panel, while the next person to sign up was
+ * given a place — a booking counts for itself.
  */
 export const Sessions: CollectionConfig = {
   slug: 'sessions',
@@ -47,6 +53,12 @@ export const Sessions: CollectionConfig = {
   // The participant list as a spreadsheet — see `lib/sessionExport.ts`.
   endpoints: [{ path: '/:id/export', method: 'get', handler: exportSessionHandler }],
   hooks: {
+    beforeChange: [
+      ({ data, originalDoc, operation, context }) =>
+        operation === 'update' && !context.recountingSpots
+          ? withoutHandSetSpots(data, originalDoc ?? {})
+          : data,
+    ],
     beforeDelete: [
       // A session with bookings is never deleted: the bookings' `session` is
       // required, so Postgres refuses anyway (measured 03.10.2026) — but with
@@ -70,8 +82,6 @@ export const Sessions: CollectionConfig = {
       },
     ],
     afterChange: [
-      // A new capacity changes the spots left. Skipped for the recount's own
-      // write (`context.recountingSpots`), which would otherwise call itself.
       // New dates move the session's bookings on the list (`sessionStart`),
       // straight in the database: their own hooks would rebuild labels,
       // recount and maybe email.
@@ -85,11 +95,14 @@ export const Sessions: CollectionConfig = {
         })
         return doc
       },
-      async ({ doc, previousDoc, operation, req, context }) => {
+      // Every save recounts. Skipped for the recount's own write
+      // (`context.recountingSpots`), which would otherwise call itself. The
+      // counted values go back to the panel, which shows what is returned here.
+      async ({ doc, req, context }) => {
         if (context.recountingSpots) return doc
-        if (operation === 'update' && previousDoc?.capacity === doc.capacity) return doc
         try {
-          await recountSession(req.payload, doc.id, req)
+          const counted = await recountSession(req.payload, doc.id, req)
+          if (counted) return { ...doc, ...counted }
         } catch (error) {
           req.payload.logger.error({ err: error }, 'Failed to recount session spots')
         }
@@ -230,8 +243,9 @@ export const Sessions: CollectionConfig = {
           label: 'Wolne miejsca',
           admin: {
             width: '50%',
-            description:
-              'Liczone samo z zapisów, gdy podana jest liczba miejsc. Ręcznie tylko bez niej; puste = „zapytaj o miejsca”.',
+            // Locked while there is a capacity, with a description to match.
+            components: { Field: '/components/admin/SpotsLeftField#SpotsLeftField' },
+            description: 'Puste = na stronie „zapytaj o miejsca”.',
           },
         },
       ],
@@ -249,7 +263,8 @@ export const Sessions: CollectionConfig = {
         { label: 'zakończony', value: 'finished' },
       ],
       admin: {
-        description: 'Odwołane i zakończone znikają ze strony, ale zostają w panelu.',
+        description:
+          'Gdy podana jest liczba miejsc, „zapisy otwarte” i „lista rezerwowa” przełączają się same. Odwołane i zakończone znikają ze strony, ale zostają w panelu.',
       },
     },
     {
