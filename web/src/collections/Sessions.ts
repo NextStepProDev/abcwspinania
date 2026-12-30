@@ -206,6 +206,8 @@ export const Sessions: CollectionConfig = {
           admin: {
             width: '50%',
             date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+            // The calendar opens on the month of "Od", not on today's.
+            components: { Field: '/components/admin/EndDateField#EndDateField' },
             description: 'Puste przy zajęciach jednodniowych.',
           },
           validate: (value: unknown, { siblingData }: { siblingData: Record<string, unknown> }) =>

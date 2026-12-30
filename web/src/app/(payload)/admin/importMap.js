@@ -21,6 +21,7 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { EndDateField as EndDateField_82d350bc94a233ded1d614e8535b4ac8 } from '../../../components/admin/EndDateField'
 import { SpotsLeftField as SpotsLeftField_410f97cdf89ee7efb15eb7be55855a90 } from '../../../components/admin/SpotsLeftField'
 import { SessionExportLink as SessionExportLink_1b5e838108c8abf745555d86e410b317 } from '../../../components/admin/SessionExportLink'
 import { BookingKindField as BookingKindField_267870bce6b61dfe639a7fb25c224535 } from '../../../components/admin/BookingKindField'
@@ -63,6 +64,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/EndDateField#EndDateField": EndDateField_82d350bc94a233ded1d614e8535b4ac8,
   "/components/admin/SpotsLeftField#SpotsLeftField": SpotsLeftField_410f97cdf89ee7efb15eb7be55855a90,
   "/components/admin/SessionExportLink#SessionExportLink": SessionExportLink_1b5e838108c8abf745555d86e410b317,
   "/components/admin/BookingKindField#BookingKindField": BookingKindField_267870bce6b61dfe639a7fb25c224535,
