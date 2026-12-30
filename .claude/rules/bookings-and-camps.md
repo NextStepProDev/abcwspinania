@@ -39,8 +39,10 @@ collection, logic in `lib/bookings.ts` (pure functions) and
 - **Free places are COUNTED when the date has a number of places**: capacity
   minus active bookings (`ACTIVE_STATUSES` — without "lista rezerwowa" and
   "rezygnacja"). Every booking change and capacity change recounts the date,
-  and the `open` ↔ `waitlist` status switches by itself. **Without a number of
-  places** nothing is counted, the manually set status decides. A phone booking
+  and the `open` ↔ `waitlist` status switches by itself. Since 30.12.2026
+  EVERY save of a date recounts and "Wolne miejsca" is locked in the panel: a
+  hand-set 0 used to stay there while the next sign-up got a place.
+  **Without a number of places** nothing is counted, the manually set status decides. A phone booking
   counts when Krzysiek adds it by hand in "Zapisy" (no emails — arranged in
   person).
 - **Email optional in a booking — only in the panel** (since 12.10.2026): a

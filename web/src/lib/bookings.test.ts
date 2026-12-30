@@ -13,6 +13,7 @@ import {
   sessionFilterFor,
   signUpPath,
   statusEmailFor,
+  withoutHandSetSpots,
 } from '@/lib/bookings'
 import { isValid, validateBooking, validateCampBooking } from '@/lib/validation'
 
@@ -356,4 +357,24 @@ test('the freed-place queue names the child on a camp, the person on a course', 
     waitingListName({ kind: 'course', firstName: 'Marek', lastName: 'Zieliński' }),
     'Marek Zieliński',
   )
+})
+
+test('with a capacity hand-set spots give way to the stored ones', () => {
+  const stored = { capacity: 4, spotsLeft: 4, status: 'open' }
+  assert.deepEqual(
+    withoutHandSetSpots({ capacity: 4, spotsLeft: 0, status: 'waitlist' }, stored),
+    stored,
+  )
+  // Calling a date off, and back on, stays the school's decision.
+  assert.equal(
+    withoutHandSetSpots({ capacity: 4, status: 'cancelled' }, stored).status,
+    'cancelled',
+  )
+  assert.equal(
+    withoutHandSetSpots({ capacity: 4, status: 'open' }, { ...stored, status: 'cancelled' }).status,
+    'open',
+  )
+  // No capacity: the school's own numbers are all there is.
+  const byHand = { capacity: null, spotsLeft: 0, status: 'waitlist' }
+  assert.deepEqual(withoutHandSetSpots(byHand, stored), byHand)
 })

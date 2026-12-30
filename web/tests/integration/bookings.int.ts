@@ -77,6 +77,31 @@ test('more people at once than there are database connections: everyone gets an 
   )
 })
 
+test('hand-set spots never stick on a session with a capacity, and do without one', async () => {
+  const course = await makeCourse()
+  const session = await makeSession(course.id, { capacity: 4 })
+  const byHand = { spotsLeft: 0, status: 'waitlist' as const }
+  const save = (data: object) =>
+    payload.update({ collection: 'sessions', id: session.id, data, overrideAccess: true })
+
+  // What the save RETURNS counts too: the panel shows it without a reload.
+  const saved = await save(byHand)
+  assert.deepEqual([saved.spotsLeft, saved.status], [4, 'open'])
+
+  // A form still holding old numbers must not bring them back, nor report
+  // a place as freed to the school while someone is waiting.
+  await makeBooking(session.id, 'handset-in')
+  await makeBooking(session.id, 'handset-waits', { status: 'waitlist' })
+  const before = outbox.length
+  const stale = await save({ ...byHand, note: 'x' })
+  assert.deepEqual([stale.spotsLeft, stale.status], [3, 'open'])
+  assert.equal(outbox.length, before)
+
+  assert.equal((await save({ status: 'cancelled' })).status, 'cancelled')
+  const uncounted = await save({ capacity: null, ...byHand })
+  assert.deepEqual([uncounted.spotsLeft, uncounted.status], [0, 'waitlist'])
+})
+
 test('a double click books once', async () => {
   const course = await makeCourse()
   const session = await makeSession(course.id)

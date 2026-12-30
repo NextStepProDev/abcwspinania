@@ -487,11 +487,11 @@ export interface Session {
   price?: number | null;
   capacity?: number | null;
   /**
-   * Liczone samo z zapisów, gdy podana jest liczba miejsc. Ręcznie tylko bez niej; puste = „zapytaj o miejsca”.
+   * Puste = na stronie „zapytaj o miejsca”.
    */
   spotsLeft?: number | null;
   /**
-   * Odwołane i zakończone znikają ze strony, ale zostają w panelu.
+   * Gdy podana jest liczba miejsc, „zapisy otwarte” i „lista rezerwowa” przełączają się same. Odwołane i zakończone znikają ze strony, ale zostają w panelu.
    */
   status: 'open' | 'waitlist' | 'cancelled' | 'finished';
   /**

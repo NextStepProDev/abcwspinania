@@ -293,6 +293,34 @@ export function formatSessionDates(lang: EmailLanguage, from: string, to?: strin
   return `${a.getUTCDate()}–${b.getUTCDate()} ${MONTHS_EN[a.getUTCMonth()]} ${a.getUTCFullYear()}`
 }
 
+interface SpotFields {
+  capacity?: number | null
+  spotsLeft?: number | null
+  status?: string | null
+}
+
+const COUNTED_STATUSES: readonly unknown[] = ['open', 'waitlist']
+
+/**
+ * A session being saved, without the values the site counts itself. With a
+ * capacity the spots left and `open` ↔ `waitlist` follow the bookings, so
+ * whatever the form sends for them — typed by hand, or read before someone
+ * booked — gives way to the stored values, and the recount right after the
+ * save corrects those. Keeping the STORED number also matters for the "a place
+ * is free" email: it compares old with new, and a stale form would look like
+ * a place freed a second time. "Cancelled" and "finished" stay the school's.
+ */
+export function withoutHandSetSpots<T extends SpotFields>(data: T, stored: SpotFields): T {
+  const capacity = data.capacity === undefined ? stored.capacity : data.capacity
+  if (capacity === null || capacity === undefined) return data
+  const counted = COUNTED_STATUSES.includes(data.status) && COUNTED_STATUSES.includes(stored.status)
+  return {
+    ...data,
+    spotsLeft: stored.spotsLeft,
+    ...(counted ? { status: stored.status } : {}),
+  }
+}
+
 /**
  * Whether the school should hear "a place is free, someone is waiting": the
  * free places went UP and the waiting list is not empty. The first count of a
