@@ -2,6 +2,7 @@ import { childKey } from '@/lib/bookings'
 import { pluralPl } from '@/lib/format'
 import { checkPesel } from '@/lib/pesel'
 import { TOPIC_VALUES } from '@/lib/topics'
+import { hasWebAddress } from '@/lib/webAddress'
 
 /**
  * Contact form validation — pure functions, no imports from Payload or Next, so
@@ -64,9 +65,8 @@ export const BOOKING_CONSENT_MISSING = 'Bez tej zgody nie możemy przyjąć zapi
  * A web address in a contact message: spam that gets past the honeypot carries
  * one (29.12.2026, every suspicious message in production). The visitor is told
  * to remove it rather than silently dropped — a real person may paste a link.
+ * What counts as one: `hasWebAddress`.
  */
-const LINK = /https?:\/\/|\bwww\./i
-
 const LINK_REFUSED = 'Usuń z wiadomości adresy stron (linki) i wyślij jeszcze raz.'
 
 /** The shortest time a person needs to fill in the contact form. */
@@ -95,7 +95,7 @@ export function validateContact(data: ContactFormData): ValidationErrors {
   const name = data.name.trim()
   if (!name) errors.name = 'Podaj imię.'
   else if (name.length > LIMITS.name) errors.name = `Imię może mieć najwyżej ${LIMITS.name} znaków.`
-  else if (LINK.test(name)) errors.name = 'Wpisz imię bez adresów stron.'
+  else if (hasWebAddress(name)) errors.name = 'Wpisz imię bez adresów stron.'
 
   const email = checkEmail(data.email)
   if (email) errors.email = email
@@ -107,11 +107,12 @@ export function validateContact(data: ContactFormData): ValidationErrors {
   if (!message) errors.message = 'Napisz, w czym możemy pomóc.'
   else if (message.length > LIMITS.message)
     errors.message = `Wiadomość może mieć najwyżej ${LIMITS.message} znaków.`
-  else if (LINK.test(message)) errors.message = LINK_REFUSED
+  else if (hasWebAddress(message)) errors.message = LINK_REFUSED
 
   const preferredDate = data.preferredDate.trim()
   if (preferredDate.length > LIMITS.preferredDate)
     errors.preferredDate = 'Ten opis terminu jest za długi.'
+  else if (hasWebAddress(preferredDate)) errors.preferredDate = 'Wpisz termin bez adresów stron.'
 
   // An empty field is fine — choosing a topic is not mandatory. We only reject
   // values outside the list, because those can only come from a request forged

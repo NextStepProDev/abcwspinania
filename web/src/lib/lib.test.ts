@@ -424,9 +424,14 @@ test('the stored consent carries the version and the full clause', () => {
 })
 
 test('a contact message with a web address is refused, an email address is not', () => {
-  for (const message of ['see https://spam.example', 'HTTP://x.y', 'wejdź na www.spam.example'])
+  for (const message of [
+    'see https://spam.example',
+    'wejdź na www.spam.example',
+    'wejdź na spam.com',
+  ])
     assert.ok(validateContact({ ...VALID, message }).message, message)
-  assert.ok(validateContact({ ...VALID, name: 'www.spam.example' }).name)
+  assert.ok(validateContact({ ...VALID, name: 'spam.com' }).name)
+  assert.ok(validateContact({ ...VALID, preferredDate: 'spam.com' }).preferredDate)
   assert.ok(isValid(validateContact({ ...VALID, message: 'Piszcie na jan@wp.pl. Pozdrawiam' })))
 })
 
