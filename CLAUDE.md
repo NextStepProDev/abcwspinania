@@ -430,9 +430,10 @@ of defence is `timeout 300` on the command itself.
   minor) stopped every PR, all four Dependabot ones included. **On a Payload
   bump:** `npm ls dompurify`; when `monaco-editor` comes with ≥ 3.5.0 — remove
   this `overrides` entry and this paragraph (in Payload 3.97.0 still 3.4.15).
-- **`ws` 8.23.1 by the lock alone** (07.12.2026, high `GHSA-37g9-w4hg-h9qr`,
-  fixed in 8.23.0). `payload` and `happy-dom` both accept `^8`, so
-  `npm update ws` was enough — no `overrides` entry, nothing to undo later.
+- **`ws` and `js-yaml` by the lock alone** (`ws` 8.23.1 on 07.12.2026, 8.23.4
+  on 01.01.2027; `js-yaml` 4.4.0 on 01.01.2027 — high alerts each time). The
+  packages that need them accept the fixed versions, so
+  `npm update ws js-yaml` was enough — no `overrides` entry, nothing to undo.
 - **Next: patches by force** (16.4.6 on 18.11.2026; 16.4.3 on 25.10.2026,
   16.4.2 on 22.10.2026). 16.4.6 closes two `moderate` cache holes
   (`GHSA-mfr8-8qww-v76h`, `GHSA-vc7v-qv4w-wrv8` — `'use cache'`, which we do
