@@ -55,6 +55,24 @@ export function effectiveMethod(method: string, headers: Headers): string {
   return upper === 'POST' && overridden ? 'GET' : upper
 }
 
+/**
+ * Did another site's page send this? A browser names the sending page in
+ * `Origin` on every request that changes something, and a page cannot forge it.
+ * `SameSite=Lax` on the login cookie stops other sites, but not our own
+ * subdomains: the browser counts them as the same site.
+ *
+ * Compared with the request's own Host, so no address has to be configured.
+ * No `Origin` is not foreign: that is an ordinary read. Payload's own `csrf`
+ * list refuses those too when the browser sends no `Sec-Fetch-Site` (Safari
+ * before 16.4), which would log participants with an old phone out.
+ */
+export function isForeignOrigin(headers: Headers): boolean {
+  const origin = headers.get('origin')
+  if (origin === null) return false
+  // "null" (a sandboxed frame, a local file) is not an address: foreign.
+  return !URL.canParse(origin) || new URL(origin).host !== headers.get('host')?.toLowerCase()
+}
+
 /** `/api/<collection>/file/<name>` — the only addresses with a dot or a space in them. */
 function isFile(segments: string[]): boolean {
   return segments.length === 3 && segments[1] === 'file' && !/[/\\]/.test(segments[2])

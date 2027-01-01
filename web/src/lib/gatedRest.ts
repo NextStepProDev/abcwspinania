@@ -2,7 +2,7 @@ import { executeAuthStrategies, getPayload } from 'payload'
 import config from '@payload-config'
 
 import { isAdmin } from './access'
-import { effectiveMethod, isPhoto, judge } from './apiGate'
+import { effectiveMethod, isForeignOrigin, isPhoto, judge } from './apiGate'
 
 type RouteArgs = { params: Promise<{ slug?: string[] }> }
 type RestHandler = (request: Request, args: RouteArgs) => Promise<Response>
@@ -36,6 +36,8 @@ export function gated(handler: RestHandler): RestHandler {
     const segments = (await args.params).slug ?? []
     const verdict = judge(effectiveMethod(request.method, request.headers), segments)
     if (verdict !== 'public') {
+      if (isForeignOrigin(request.headers))
+        return refuse(403, 'Zapytanie wysłane z innej strony zostało odrzucone.')
       if (!(await fromTheSchool(request)))
         return refuse(403, 'Brak dostępu. Zaloguj się do panelu jeszcze raz.')
       if (verdict === 'unknown') return refuse(404, 'Nie ma takiego adresu.')

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { collections } from '@/collections/index'
-import { effectiveMethod, judge, PUBLIC_FILES, type Verdict } from './apiGate'
+import { effectiveMethod, isForeignOrigin, judge, PUBLIC_FILES, type Verdict } from './apiGate'
 
 const at = (address: string) => address.split('/')
 
@@ -98,6 +98,25 @@ test('a POST that Payload will serve as a GET is judged as a GET', () => {
     // Payload ignores it on anything but a POST.
     assert.equal(effectiveMethod('DELETE', new Headers({ [name]: 'GET' })), 'DELETE')
   }
+})
+
+test('a request sent by another site’s page is recognised, one without an origin is not', () => {
+  const foreign = (origin: string | null, host = 'abcwspinania.info') =>
+    isForeignOrigin(new Headers({ host, ...(origin === null ? {} : { origin }) }))
+
+  assert.equal(foreign('https://abcwspinania.info'), false)
+  assert.equal(foreign('http://localhost:3000', 'localhost:3000'), false)
+  assert.equal(foreign(null), false)
+  for (const origin of [
+    'https://poczta.abcwspinania.info',
+    'https://abcwspinania.info.evil.example',
+    'https://evil.example',
+    'https://abcwspinania.info:8443',
+    'null',
+    '',
+  ])
+    assert.equal(foreign(origin), true, origin)
+  assert.equal(isForeignOrigin(new Headers({ origin: 'https://abcwspinania.info' })), true)
 })
 
 test('the public file collections exist, take uploads, and are the ones images are loaded from', () => {

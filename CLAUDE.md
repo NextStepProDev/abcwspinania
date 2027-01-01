@@ -963,6 +963,12 @@ silently stop recognising it.
     - `12.pdf`, `12abc` and the like answer 404 to the school as well: Payload
       takes an id with `parseFloat` and opened record 12 (rule 34). Real
       segments are letters, digits, "-" and "_".
+    - **A request sent by another site's page is refused** (`isForeignOrigin`,
+      since 01.01.2027), a subdomain of ours included: `SameSite=Lax` lets those
+      through. Payload's `csrf` list (enjoytheride has it) is left unset on
+      purpose: it also refuses the cookie when a browser sends neither `Origin`
+      nor `Sec-Fetch-Site` (Safari before 16.4), so participants with an old
+      phone would look logged out.
     - The gate says "Brak dostępu. Zaloguj się do panelu jeszcze raz.", Payload
       says something else — in a report this tells which of the two refused.
     - **After a Payload bump** click through the panel with the network tab open:
