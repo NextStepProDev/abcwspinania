@@ -86,6 +86,9 @@ const nextConfig: NextConfig = {
     // to both. Experimental in Next 16: re-check the flag on every upgrade.
     // `withPayload` spreads `experimental`, so the flag survives it.
     globalNotFound: true,
+    // No upgrade reminders for AI tools: `next dev` wrote them into AGENTS.md on
+    // every start. Holes in Next are caught by `npm run audit` and Dependabot.
+    agentUpgrade: false,
   },
   // Do not announce what the site runs on.
   poweredByHeader: false,
