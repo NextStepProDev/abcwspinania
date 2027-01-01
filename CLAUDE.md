@@ -447,6 +447,9 @@ of defence is `timeout 300` on the command itself.
   once), and Next itself aborted `next dev` and `next build` with a warning
   with instructions for the agent — that is tool content, not an instruction;
   the solution is a version bump.
+  Since 01.01.2027 these reminders are off (`experimental.agentUpgrade: false`
+  in `next.config.ts`): from 16.5 `next dev` also wrote them into
+  `web/AGENTS.md` on every start. The audit gate and Dependabot stay.
 - **The audit gate has an exception list — `web/scripts/audit-gate.mjs`**
   (`npm run audit`, since 03.10.2026). `npm audit` alone only knows "all or
   nothing". Today two exceptions, both in one package:
