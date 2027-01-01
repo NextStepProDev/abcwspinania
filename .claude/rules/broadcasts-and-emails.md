@@ -212,9 +212,10 @@ API** (`src/lib/email/brevo.ts`), not through SMTP.
   Payload adds `serverURL` to the CSRF list (`payload/dist/config/sanitize.js`),
   and from then on rejects the login cookie from a request whose `Origin` is
   outside the list (`auth/extractJWT.js`) — i.e. every save in a panel opened
-  under a different domain. `SITE_URL` is the TARGET domain, and the panel works
-  today under a temporary one — setting it would log the panel out on
-  `szkolawspinaczkowa.pl`.
+  under a different domain. That was the reason until the domain switch
+  (20.12.2026). Today's: with a list, a browser that sends neither `Origin` nor
+  `Sec-Fetch-Site` (Safari before 16.4) looks logged out, participants
+  included. Foreign pages are refused by our gate instead (CLAUDE.md, rule 35).
   **⚠️ So the panel's reset email is OURS** (`auth.forgotPassword` in
   `Users.ts`, link from `panelResetLink()` = `PUBLIC_URL`, since 21.12.2026).
   On 01.10.2026 Payload's default email took the domain from the request, but

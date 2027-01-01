@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 
 import {
+  BASE_URL,
   cleanup,
   email,
   http,
@@ -202,6 +203,20 @@ test('school: logs in and works — lists, records, globals, preferences, files'
     body: JSON.stringify({ title: `${course.title} — zmiana` }),
   })
   assert.equal(changed.status, 200)
+
+  // The same login, sent by a page: ours may save, another site's may not —
+  // a subdomain of ours included, which `SameSite=Lax` lets through.
+  const from = (origin: string) =>
+    http(`/api/courses/${course.id}`, {
+      method: 'PATCH',
+      headers: { Cookie: cookie, Origin: origin },
+      body: JSON.stringify({ title: `${course.title} — ${origin}` }),
+    })
+  for (const origin of ['https://poczta.abcwspinania.info', 'https://evil.example', 'null'])
+    assert.equal((await from(origin)).status, 403, origin)
+  const untouched = await payload.findByID({ collection: 'courses', id: course.id })
+  assert.equal(untouched.title, `${course.title} — zmiana`)
+  assert.equal((await from(new URL(BASE_URL).origin)).status, 200)
 })
 
 test('school: an address with something after the record’s number opens nothing', async () => {
