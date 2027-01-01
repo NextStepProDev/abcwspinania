@@ -857,6 +857,10 @@ silently stop recognising it.
     `<picture>` with a source per shape); the rest are mounted on the client
     one step before their turn. The slow zoom is CSS (`.hero-drift`), off with
     "reduce motion", and then there is no rotation either.
+    Since 02.01.2027 a change in either collection refreshes the home page at
+    once (`refreshHomePage` in `HeroPhotos.ts`), not within five minutes: the
+    page kept asking for deleted photos, and Payload answers a missing file
+    with a 500, not a 404.
 
 28. **⚠️ Permissions: every collection declares ALL operations, never
     `Boolean(req.user)`.** Settled 01.10.2026, before participant accounts.

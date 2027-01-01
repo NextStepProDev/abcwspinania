@@ -1,9 +1,31 @@
 import path from 'path'
 
-import type { CollectionConfig } from 'payload'
+import { revalidatePath } from 'next/cache'
+import type { CollectionConfig, PayloadRequest } from 'payload'
 
 import { anyone, isAdmin } from '../lib/access'
 import { WEB_IMAGE_HINT, WEB_IMAGE_TYPES } from './Media'
+
+/**
+ * Renders the home page anew on its next visit, instead of within five minutes
+ * (`revalidate` in the site's layout). Until then it asked for a photo already
+ * deleted, which Payload answers with a 500 (seen 01.01.2027), and the school
+ * did not see its own change.
+ *
+ * Next acts on this only once the request is over, so after the save has been
+ * committed. Outside a request (scripts, tests) it throws; that must not undo
+ * the save, and the five minutes still apply.
+ */
+function refreshHomePage(req: PayloadRequest) {
+  try {
+    revalidatePath('/')
+  } catch (error) {
+    req.payload.logger.warn({
+      err: error,
+      msg: 'Home page not refreshed after a hero photo change',
+    })
+  }
+}
 
 /**
  * Photos for the home page hero slideshow — two collections, one per shape.
@@ -44,6 +66,11 @@ function heroPhotos(options: {
       create: isAdmin,
       update: isAdmin,
       delete: isAdmin,
+    },
+    hooks: {
+      // Dragging the order saves each moved photo, so it comes through here too.
+      afterChange: [({ req }) => refreshHomePage(req)],
+      afterDelete: [({ req }) => refreshHomePage(req)],
     },
     upload: {
       // A subdirectory of UPLOAD_DIR, not a variable of its own — the reason
