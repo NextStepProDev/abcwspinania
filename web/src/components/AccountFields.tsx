@@ -30,8 +30,8 @@ const base =
   'focus-visible:outline-2 focus-visible:outline-offset-2 '
 
 export const inputClass = `${base}border-rock-200 focus-visible:border-rope focus-visible:outline-rope`
-const invalidClass = `${base}border-error bg-error-soft focus-visible:border-error focus-visible:outline-error`
-const validClass = `${base}border-available-text focus-visible:border-rope focus-visible:outline-rope`
+export const invalidClass = `${base}border-error bg-error-soft focus-visible:border-error focus-visible:outline-error`
+export const validClass = `${base}border-available-text focus-visible:border-rope focus-visible:outline-rope`
 
 type Rule = (value: string) => string | undefined
 

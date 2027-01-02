@@ -18,7 +18,7 @@ import { usePathname } from 'next/navigation'
 export function RegistrationPanel() {
   const id = /\/collections\/bookings\/(\d+)(?:\/|$)/.exec(usePathname() ?? '')?.[1]
   const [registration, setRegistration] = useState<
-    { id: number; updatedAt: string } | null | undefined | 'unknown'
+    { id: number; updatedAt: string; noPesel?: boolean | null } | null | undefined | 'unknown'
   >(undefined)
   const [message, setMessage] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -35,7 +35,7 @@ export function RegistrationPanel() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return response.json()
       })
-      .then((body: { docs?: { id: number; updatedAt: string }[] }) =>
+      .then((body: { docs?: { id: number; updatedAt: string; noPesel?: boolean | null }[] }) =>
         setRegistration(body.docs?.[0] ?? null),
       )
       // Not "the parent has not filled it in": we do not know.
@@ -82,8 +82,14 @@ export function RegistrationPanel() {
           })}{' '}
           —{' '}
           <a href={`/admin/collections/camp-registrations/${registration.id}`}>
-            zobacz dane (PESEL, zdrowie)
+            zobacz dane ({registration.noPesel ? 'zdrowie' : 'PESEL, zdrowie'})
           </a>
+          {registration.noPesel && (
+            <>
+              <br />
+              Dziecko nie ma numeru PESEL.
+            </>
+          )}
         </p>
       ) : (
         <p style={{ margin: '0 0 8px', fontSize: 13 }}>Rodzic jeszcze go nie wypełnił.</p>

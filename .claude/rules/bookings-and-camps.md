@@ -13,6 +13,7 @@ paths:
   - "web/src/lib/camp*"
   - "web/src/lib/contractPdf*"
   - "web/src/lib/pesel*"
+  - "web/src/lib/childBirthDate*"
   - "web/src/lib/plnInWords*"
   - "web/src/lib/participantBookings*"
   - "web/src/lib/privateFiles*"
@@ -245,6 +246,18 @@ The whole path works without an account; an account for those who want one.
   answers differ from the saved ones (since 24.10.2026, `answersOf` — like
   "Zapisz" in Moje konto); without JS it stays active so the form can be sent.
   Logic: `lib/campRegistration.ts`.
+- **A child without a PESEL** (since 02.01.2027; it happens about once a year):
+  the box "Dziecko nie ma numeru PESEL" swaps the number for a birth date
+  (`lib/childBirthDate.ts`, `BirthDateField.tsx`: day, month, year, digits
+  only, as in enjoytheride). Stored as `noPesel` with `pesel` empty; the date
+  goes onto the booking, as the one from a PESEL does,
+  and like the number it is never shown on the page again. Contract, payment
+  email and deposit deadline follow as for anyone. Before, the form could not be
+  sent, and a form started by the school in the panel with "brak" as the number
+  let the parent in but counted as a correction: no contract, no deadline — the
+  migration turns those rows into the tick. The field that is not asked does not
+  count, in the browser (hidden by CSS) or on the server. No passport number:
+  the insurance does not need it (Krzysiek, 02.01.2027).
 - **PESEL and health in a separate collection `camp-registrations`** (read only
   by the school): deleted by themselves a month after the camp
   (`CAMP_HEALTH_RETENTION_MONTHS`, daily sweep, `expiredRegistrationsWhere`),

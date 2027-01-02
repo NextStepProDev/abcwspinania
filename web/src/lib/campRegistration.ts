@@ -203,6 +203,10 @@ export function registrationOpen(
 export interface RegistrationChildInput {
   /** Empty on a correction: the saved number stays (rule 38). */
   pesel: string
+  /** The child has no PESEL: the number is not stored, `birthDate` is. */
+  noPesel?: boolean
+  /** `YYYY-MM-DD`, with `noPesel`. Empty on a correction: the saved one stays. */
+  birthDate?: string | null
   heightCm: number
   allergies: string
   medications: string
@@ -232,7 +236,8 @@ export interface SavedRegistration {
 /**
  * Saves the form for the whole sign-up: a registration row per child
  * (created or replaced) and, on each booking, what outlives the camp — the
- * parent's address, the birth date from the PESEL, the photo consent
+ * parent's address, the birth date (from the PESEL, or typed for a child
+ * without one), the photo consent
  * (ticked: its clause; unticked: withdrawn) and the invoice request. One
  * transaction: the parent never sees half a save.
  *
@@ -280,26 +285,32 @@ export async function saveRegistration(
         consentText: campRegistrationConsentForStorage(),
         consentDate: now,
       }
-      const pesel = child.pesel.trim()
+      const pesel = child.noPesel ? '' : child.pesel.trim()
+      const birthDate = child.noPesel ? (child.birthDate ?? null) : peselBirthDate(pesel)
+      if (child.noPesel && !birthDate && !booking.childBirthDate)
+        throw new Error('A child without a PESEL needs a birth date')
+      // An empty number without the tick leaves the saved one — and when there
+      // is none to leave, the collection's rule refuses the save.
+      const number = child.noPesel
+        ? { noPesel: true, pesel: null }
+        : { noPesel: false, ...(pesel ? { pesel } : {}) }
       const row = existing.find((r) => idOf(r.booking) === booking.id)
       if (row) {
         await payload.update({
           collection: 'camp-registrations',
           id: row.id,
-          data: pesel ? { ...data, pesel } : data,
+          data: { ...data, ...number },
           overrideAccess: true,
           req,
         })
       } else {
-        // An empty number here fails the save: the field is required.
         await payload.create({
           collection: 'camp-registrations',
-          data: { ...data, pesel },
+          data: { ...data, ...number },
           overrideAccess: true,
           req,
         })
       }
-      const birthDate = peselBirthDate(pesel)
       saved.push(
         await payload.update({
           collection: 'bookings',

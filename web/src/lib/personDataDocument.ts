@@ -112,6 +112,7 @@ const BOOKING: Field[] = [
   ['Formularz rejestracyjny wypełniony', 'registeredAt', date],
   // The camp registration form (`camp-registrations`), kept a month after the camp.
   ['PESEL dziecka', 'registration.pesel', text],
+  ['Dziecko bez numeru PESEL', 'registration.noPesel', (v) => (v === true ? 'tak' : null)],
   [
     'Wzrost dziecka (cm)',
     'registration.heightCm',

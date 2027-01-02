@@ -12,6 +12,7 @@ import {
   sendRegistrationEmails,
   type RegistrationChildInput,
 } from '@/lib/campRegistration'
+import { joinBirthDate, parseBirthDate } from '@/lib/childBirthDate'
 import {
   isValid,
   looksLikeBot,
@@ -61,6 +62,12 @@ function choice(value: FormDataEntryValue | null): boolean | null {
 function childOf(formData: FormData, id: number): RegistrationChildData {
   return {
     pesel: field(formData, `pesel_${id}`).replace(/\s+/g, ''),
+    noPesel: formData.get(`noPesel_${id}`) === 'on',
+    birthDate: joinBirthDate(
+      field(formData, `birthDay_${id}`),
+      field(formData, `birthMonth_${id}`),
+      field(formData, `birthYear_${id}`),
+    ),
     height: field(formData, `height_${id}`),
     allergies: field(formData, `allergies_${id}`),
     medications: field(formData, `medications_${id}`),
@@ -117,7 +124,8 @@ export async function submitRegistration(
     const childErrors: Record<number, RegistrationChildErrors> = {}
     for (const { booking, registration } of open) {
       const e = validateRegistrationChild(children[booking.id]!, {
-        peselSaved: registration !== null,
+        peselSaved: Boolean(registration?.pesel),
+        birthDateSaved: registration !== null && Boolean(booking.childBirthDate),
       })
       if (!isValid(e)) childErrors[booking.id] = e
     }
@@ -141,6 +149,8 @@ export async function submitRegistration(
           id,
           {
             pesel: c.pesel,
+            noPesel: c.noPesel,
+            birthDate: parseBirthDate(c.birthDate),
             heightCm: Number(c.height.trim()),
             allergies: c.allergies,
             medications: c.medications,

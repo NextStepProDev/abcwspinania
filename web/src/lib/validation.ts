@@ -1,5 +1,6 @@
 import { childKey } from '@/lib/bookings'
 import { pluralPl } from '@/lib/format'
+import { checkChildBirthDate } from '@/lib/childBirthDate'
 import { checkPesel } from '@/lib/pesel'
 import { TOPIC_VALUES } from '@/lib/topics'
 import { hasWebAddress } from '@/lib/webAddress'
@@ -499,6 +500,10 @@ export function validateCampBooking(
 /** One child's part of the registration form. */
 export interface RegistrationChildData {
   pesel: string
+  /** "Dziecko nie ma numeru PESEL" — then the birth date is asked instead. */
+  noPesel: boolean
+  /** From the three fields (`joinBirthDate`); read only with `noPesel`. */
+  birthDate: string
   /** Centimetres, as typed. */
   height: string
   allergies: string
@@ -618,23 +623,36 @@ export function checkCity(raw: string): string | undefined {
 
 /**
  * One child's answers. The health questions may stay empty — "nothing to
- * report" is an answer — but each is bounded; the PESEL (`checkPesel`) and
- * the height are required. The photo consent is a required CHOICE, not a
- * required consent (decided 24.10.2026): an unticked optional box was mostly
- * a box nobody read, and a consent ticked in advance is no consent under the
- * GDPR — so the parent picks "yes" or "no", neither preselected.
+ * report" is an answer — but each is bounded; the PESEL (`checkPesel`) or, for
+ * a child without one, the birth date, and the height are required. The photo
+ * consent is a required CHOICE, not a required consent (decided 24.10.2026):
+ * an unticked optional box was mostly a box nobody read, and a consent ticked
+ * in advance is no consent under the GDPR — so the parent picks "yes" or "no",
+ * neither preselected.
  */
 /**
- * `peselSaved`: this child's form was sent before. The page does not show the
- * saved number (rule 38), so an empty field then means "no change".
+ * A child without a PESEL gives a birth date instead (since 02.01.2027);
+ * whatever stands in the field that is not asked does not count.
+ *
+ * `peselSaved`, `birthDateSaved`: already sent with this child's form. The
+ * page does not show either (rule 38), so an empty field then means "no change".
  */
 export function validateRegistrationChild(
   data: RegistrationChildData,
-  { peselSaved = false }: { peselSaved?: boolean } = {},
+  {
+    peselSaved = false,
+    birthDateSaved = false,
+  }: { peselSaved?: boolean; birthDateSaved?: boolean } = {},
 ): RegistrationChildErrors {
   const errors: RegistrationChildErrors = {}
-  const pesel = peselSaved && !data.pesel.trim() ? undefined : checkPesel(data.pesel)
-  if (pesel) errors.pesel = pesel
+  if (data.noPesel) {
+    const kept = birthDateSaved && !data.birthDate.trim()
+    const birthDate = kept ? undefined : checkChildBirthDate(data.birthDate)
+    if (birthDate) errors.birthDate = birthDate
+  } else {
+    const pesel = peselSaved && !data.pesel.trim() ? undefined : checkPesel(data.pesel)
+    if (pesel) errors.pesel = pesel
+  }
   const height = checkHeight(data.height)
   if (height) errors.height = height
   if (data.photoConsent === null) errors.photoConsent = PHOTO_CHOICE_MISSING

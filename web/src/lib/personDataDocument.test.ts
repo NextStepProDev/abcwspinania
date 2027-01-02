@@ -109,3 +109,17 @@ test('a camp booking’s registration form is in the copy: the PESEL and the hea
   assert.match(html, /<th>Uczulenia<\/th><td>Orzechy<\/td>/)
   assert.doesNotMatch(html, /<th>Dieta<\/th>/, 'an empty answer is left out')
 })
+
+test('a child without a PESEL: the copy says so instead of leaving the line out', () => {
+  const html = personDataDocument({
+    ...copy,
+    bookings: [{ firstName: 'Ola', registration: { pesel: null, noPesel: true } }],
+  })
+  assert.match(html, /<th>Dziecko bez numeru PESEL<\/th><td>tak<\/td>/)
+  assert.doesNotMatch(html, /<th>PESEL dziecka<\/th>/)
+  const other = personDataDocument({
+    ...copy,
+    bookings: [{ firstName: 'Ola', registration: { pesel: '15230701232', noPesel: false } }],
+  })
+  assert.doesNotMatch(other, /bez numeru PESEL/)
+})

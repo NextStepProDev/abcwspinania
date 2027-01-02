@@ -100,6 +100,16 @@ async function registrationsOf(bookingId: number) {
   return docs
 }
 
+async function birthDateOf(bookingId: number) {
+  const booking = await payload.findByID({
+    collection: 'bookings',
+    id: bookingId,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return booking.childBirthDate
+}
+
 test('the link opens its own child’s form; a made-up token opens nothing', async () => {
   const { child } = await signUp('reglink', 'Zosia')
   const ctx = await findByToken(payload, child.registrationToken!)
@@ -167,6 +177,110 @@ test('the page behind the link shows no digit of the saved PESEL', async () => {
   assert.doesNotMatch(html, /kończy się na/)
   assert.match(html, /Numer jest już zapisany/)
   assert.match(html, /Orzechy/, 'the health answers stay, to be corrected')
+})
+
+test('a child without a PESEL: the birth date, the contract and the deposit as for anyone', async () => {
+  const { child, session } = await signUp('regnopesel', 'Zosia')
+  await payload.update({
+    collection: 'sessions',
+    id: session.id,
+    data: { price: 2500 },
+    overrideAccess: true,
+  })
+  const none = { ...childForm, pesel: '', noPesel: true, birthDate: '2016-05-05' }
+  await assert.rejects(
+    fill(child.registrationToken!, { ...none, birthDate: null }),
+    'the first form needs the date',
+  )
+  assert.equal((await registrationsOf(child.booking.id)).length, 0)
+
+  const ctx = (await findByToken(payload, child.registrationToken!))!
+  const saved = await saveRegistration(payload, ctx, formFor(ctx, none))
+  assert.equal(saved.first, true)
+  assert.ok(saved.depositDueAt)
+  outbox.length = 0
+  const sent = await sendRegistrationEmails(payload, ctx, saved)
+  assert.equal(sent.contractAttached, true)
+  assert.equal(outbox.filter((m) => m.to === email('regnopesel')).length, 1)
+
+  const [row] = await registrationsOf(child.booking.id)
+  assert.equal(row!.pesel, null)
+  assert.equal(row!.noPesel, true)
+  assert.equal(await birthDateOf(child.booking.id), '2016-05-05T12:00:00.000Z')
+})
+
+test('no PESEL: an empty date keeps the saved one, and a number given later replaces the box', async () => {
+  const { child } = await signUp('regnopesel2', 'Zosia')
+  const token = child.registrationToken!
+  const none = { ...childForm, pesel: '', noPesel: true, birthDate: '2016-05-05' }
+  await fill(token, none)
+  await fill(token, { ...none, birthDate: null, medications: 'Ventolin' })
+  let [row] = await registrationsOf(child.booking.id)
+  assert.equal(row!.medications, 'Ventolin')
+  assert.equal(await birthDateOf(child.booking.id), '2016-05-05T12:00:00.000Z')
+
+  // Unticked with no number: there is none to keep, so nothing is saved.
+  await assert.rejects(fill(token, { ...childForm, pesel: '' }))
+  ;[row] = await registrationsOf(child.booking.id)
+  assert.equal(row!.noPesel, true)
+
+  await fill(token)
+  ;[row] = await registrationsOf(child.booking.id)
+  assert.deepEqual([row!.noPesel, row!.pesel], [false, childForm.pesel])
+  assert.equal(await birthDateOf(child.booking.id), '2015-03-07T12:00:00.000Z')
+
+  // And back: the number does not stay behind the box.
+  await fill(token, { ...none, birthDate: null })
+  ;[row] = await registrationsOf(child.booking.id)
+  assert.deepEqual([row!.noPesel, row!.pesel], [true, null])
+})
+
+test('the page of a child without a PESEL has the box ticked and no birth date on it', async () => {
+  const { child } = await signUp('regnopesel3', 'Zosia')
+  await fill(child.registrationToken!, {
+    ...childForm,
+    pesel: '',
+    noPesel: true,
+    birthDate: '2016-05-05',
+  })
+  const html = await (await http(`/obozy/rejestracja?token=${child.registrationToken}`)).text()
+  const box = new RegExp(`<input[^>]*name="noPesel_${child.booking.id}"[^>]*>`).exec(html)?.[0]
+  assert.match(box ?? '', /checked/)
+  assert.match(html, /Data jest już zapisana/)
+  assert.doesNotMatch(html, /Numer jest już zapisany/)
+  assert.doesNotMatch(html, /2016-05-05|5\.05\.2016|05\.05\.2016/)
+})
+
+test('in the panel: a PESEL or the box, never neither, never both', async () => {
+  const { child } = await signUp('regpanel', 'Zosia')
+  const create = (data: { pesel?: string; noPesel?: boolean }) =>
+    payload.create({
+      collection: 'camp-registrations',
+      data: { booking: child.booking.id, ...data },
+      overrideAccess: true,
+    })
+  await assert.rejects(create({}), /PESEL/)
+  await assert.rejects(create({ pesel: '  ' }), /PESEL/)
+  await assert.rejects(create({ pesel: '152307012320' }), /PESEL/, 'twelve characters')
+  const row = await create({ pesel: childForm.pesel, noPesel: true })
+  assert.equal(row.pesel, null)
+  // Another field saved alone does not trip over the rule.
+  const other = await payload.update({
+    collection: 'camp-registrations',
+    id: row.id,
+    data: { diet: 'Bez glutenu' },
+    overrideAccess: true,
+  })
+  assert.equal(other.diet, 'Bez glutenu')
+  await assert.rejects(
+    payload.update({
+      collection: 'camp-registrations',
+      id: row.id,
+      data: { noPesel: false },
+      overrideAccess: true,
+    }),
+    /PESEL/,
+  )
 })
 
 test('/healthz says yes when the database answers, and nothing more', async () => {

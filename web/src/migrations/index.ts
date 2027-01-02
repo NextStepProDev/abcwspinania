@@ -25,6 +25,7 @@ import * as migration_20261127_011413_broadcasts_upcoming_split from './20261127
 import * as migration_20261127_230040_hero_photos from './20261127_230040_hero_photos';
 import * as migration_20261229_131029_account_email_changed_at from './20261229_131029_account_email_changed_at';
 import * as migration_20261229_143110_camp_contracts from './20261229_143110_camp_contracts';
+import * as migration_20270101_232734_camp_no_pesel from './20270101_232734_camp_no_pesel';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261229_143110_camp_contracts.up,
     down: migration_20261229_143110_camp_contracts.down,
-    name: '20261229_143110_camp_contracts'
+    name: '20261229_143110_camp_contracts',
+  },
+  {
+    up: migration_20270101_232734_camp_no_pesel.up,
+    down: migration_20270101_232734_camp_no_pesel.down,
+    name: '20270101_232734_camp_no_pesel'
   },
 ];
