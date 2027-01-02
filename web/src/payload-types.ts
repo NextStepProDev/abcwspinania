@@ -665,7 +665,11 @@ export interface CampRegistration {
   id: number;
   label?: string | null;
   booking: number | Booking;
-  pesel: string;
+  pesel?: string | null;
+  /**
+   * Np. cudzoziemiec. Data urodzenia jest wtedy w zapisie dziecka.
+   */
+  noPesel?: boolean | null;
   /**
    * Do zamówienia koszulek.
    */
@@ -1442,6 +1446,7 @@ export interface CampRegistrationsSelect<T extends boolean = true> {
   label?: T;
   booking?: T;
   pesel?: T;
+  noPesel?: T;
   heightCm?: T;
   allergies?: T;
   medications?: T;

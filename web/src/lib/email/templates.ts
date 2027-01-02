@@ -467,7 +467,7 @@ const CAMP_RECEIVED = {
     subject: (names: string, camp: string, allWaiting: boolean) =>
       `${allWaiting ? 'Lista rezerwowa' : 'Zapis na obóz'}: ${names} — ${camp}`,
     placed: (names: string) =>
-      `Dziękujemy — ${names}: miejsce zarezerwowane. Następny krok to formularz rejestracyjny (jeden dla wszystkich zapisanych tu dzieci): dane potrzebne do umowy i do opieki na obozie (m.in. PESEL, uczulenia, dieta). Po jego wypełnieniu prześlemy dane do przelewu zaliczki i umowę.`,
+      `Dziękujemy — ${names}: miejsce zarezerwowane. Następny krok to formularz rejestracyjny (jeden dla wszystkich zapisanych tu dzieci): dane potrzebne do umowy i do opieki na obozie (m.in. PESEL albo data urodzenia, uczulenia, dieta). Po jego wypełnieniu prześlemy dane do przelewu zaliczki i umowę.`,
     waiting: (names: string) =>
       `${names}: na tym turnusie zabrakło miejsca, więc jest na liście rezerwowej. Gdy zwolni się miejsce, odezwiemy się od razu — wtedy przyjdzie też formularz.`,
     form: 'Wypełnij formularz rejestracyjny',
@@ -481,7 +481,7 @@ const CAMP_RECEIVED = {
     subject: (names: string, camp: string, allWaiting: boolean) =>
       `${allWaiting ? 'Waiting list' : 'Camp booking'}: ${names} — ${camp}`,
     placed: (names: string) =>
-      `Thank you — ${names}: place reserved. The next step is the registration form (one for all the children signed up here): the details we need for the contract and for looking after them at the camp (PESEL number, allergies, diet and more). Once it is filled in, we will send the bank details for the deposit and the contract.`,
+      `Thank you — ${names}: place reserved. The next step is the registration form (one for all the children signed up here): the details we need for the contract and for looking after them at the camp (PESEL number or date of birth, allergies, diet and more). Once it is filled in, we will send the bank details for the deposit and the contract.`,
     waiting: (names: string) =>
       `${names}: this session is full, so on the waiting list. We will get in touch as soon as a place frees up — the form comes then.`,
     form: 'Fill in the registration form',

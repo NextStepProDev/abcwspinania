@@ -31,6 +31,7 @@ import {
   checkPostcode,
   checkStreet,
 } from '@/lib/validation'
+import { BirthDateField } from './BirthDateField'
 import { submitRegistration, type RegistrationState } from './actions'
 
 const INITIAL: RegistrationState = { status: 'idle' }
@@ -54,6 +55,10 @@ export interface RegistrationFormChild {
   id: number
   name: string
   saved: {
+    /** Only whether it is stored — the page never gets the number or the date. */
+    pesel: boolean
+    noPesel: boolean
+    birthDate: boolean
     height: string
     allergies: string
     medications: string
@@ -174,10 +179,11 @@ function PhotoChoice({
 }
 
 /**
- * The registration form for a whole sign-up: a part per child (PESEL,
- * height, health, photo consent), then once for all of them the parent's
- * address, the invoice request and the two required consents. Field names
- * carry the booking id (`pesel_12`) — see `actions.ts`.
+ * The registration form for a whole sign-up: a part per child (PESEL or, for
+ * a child without one, the birth date, height, health, photo consent), then
+ * once for all of them the parent's address, the invoice request and the two
+ * required consents. Field names carry the booking id (`pesel_12`) — see
+ * `actions.ts`.
  */
 export function RegistrationForm({
   token,
@@ -259,21 +265,50 @@ export function RegistrationForm({
             className="flex min-w-0 flex-col gap-5 rounded-xl border border-rock-200 p-5"
           >
             <legend className="px-1 text-[17px] font-semibold">{child.name}</legend>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField
-                id={`${id}-${f('pesel')}`}
-                name={f('pesel')}
-                label="PESEL"
-                required={!child.saved}
-                hint={
-                  child.saved
-                    ? 'Numer jest już zapisany. Wpisz go tylko wtedy, gdy trzeba go poprawić.'
-                    : 'Do umowy i ubezpieczenia. Datę urodzenia odczytamy z niego.'
-                }
-                defaultValue={text(f('pesel'), undefined)}
-                validate={child.saved ? savedPeselRule : peselRule}
-                error={errors?.pesel}
-              />
+            {/* The box swaps the PESEL for the birth date by CSS alone, as the
+                company invoice below: it works without JavaScript, and a hidden
+                field neither blocks the send nor counts on the server. */}
+            <div className="group/pesel grid gap-5 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
+                <div className="group-has-[input[type=checkbox]:checked]/pesel:hidden">
+                  <TextField
+                    id={`${id}-${f('pesel')}`}
+                    name={f('pesel')}
+                    label="PESEL"
+                    required={!child.saved?.pesel}
+                    hint={
+                      child.saved?.pesel
+                        ? 'Numer jest już zapisany. Wpisz go tylko wtedy, gdy trzeba go poprawić.'
+                        : 'Do umowy i ubezpieczenia. Datę urodzenia odczytamy z niego.'
+                    }
+                    defaultValue={text(f('pesel'), undefined)}
+                    validate={child.saved?.pesel ? savedPeselRule : peselRule}
+                    error={errors?.pesel}
+                  />
+                </div>
+                <div className="hidden group-has-[input[type=checkbox]:checked]/pesel:block">
+                  <BirthDateField
+                    id={`${id}-${f('birthDate')}`}
+                    names={[f('birthDay'), f('birthMonth'), f('birthYear')]}
+                    defaultValues={[
+                      text(f('birthDay'), undefined),
+                      text(f('birthMonth'), undefined),
+                      text(f('birthYear'), undefined),
+                    ]}
+                    saved={Boolean(child.saved?.birthDate)}
+                    error={errors?.birthDate}
+                  />
+                </div>
+                <label className="flex items-start gap-3 text-sm leading-6 text-rock-600">
+                  <input
+                    name={f('noPesel')}
+                    type="checkbox"
+                    defaultChecked={ticked(f('noPesel'), child.saved?.noPesel)}
+                    className="mt-1 size-4 shrink-0"
+                  />
+                  <span>Dziecko nie ma numeru PESEL</span>
+                </label>
+              </div>
               <TextField
                 id={`${id}-${f('height')}`}
                 name={f('height')}

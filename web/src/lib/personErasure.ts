@@ -251,6 +251,7 @@ export async function personDataCopy(payload: Payload, email: string): Promise<P
         ? {
             registration: pick(registrationOf(b.id)!, [
               'pesel',
+              'noPesel',
               'heightCm',
               'allergies',
               'medications',

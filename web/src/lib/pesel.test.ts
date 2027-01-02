@@ -40,6 +40,8 @@ import {
 
 const child = {
   pesel: '15230701232',
+  noPesel: false,
+  birthDate: '',
   height: '142',
   allergies: '',
   medications: '',
@@ -77,6 +79,30 @@ test('an empty field keeps a saved PESEL', () => {
   // Something typed is checked as always.
   const typo = { ...child, pesel: '15230701233' }
   assert.match(validateRegistrationChild(typo, { peselSaved: true }).pesel ?? '', /błąd/)
+})
+
+test('a child without a PESEL gives the birth date instead', () => {
+  const none = { ...child, pesel: '', noPesel: true }
+  assert.deepEqual(Object.keys(validateRegistrationChild(none)), ['birthDate'])
+  assert.ok(isValid(validateRegistrationChild({ ...none, birthDate: '7.03.2015' })))
+  // The field that is not asked does not count, whatever was left in it.
+  assert.ok(isValid(validateRegistrationChild({ ...none, pesel: '123', birthDate: '7.03.2015' })))
+  assert.ok(isValid(validateRegistrationChild({ ...child, birthDate: 'x' })))
+  // A date alone, without the box ticked, does not replace the number.
+  const unticked = { ...child, pesel: '', birthDate: '7.03.2015' }
+  assert.deepEqual(Object.keys(validateRegistrationChild(unticked)), ['pesel'])
+})
+
+test('an empty field keeps a saved birth date, and only that', () => {
+  const none = { ...child, pesel: '', noPesel: true }
+  assert.ok(isValid(validateRegistrationChild(none, { birthDateSaved: true })))
+  assert.ok(validateRegistrationChild(none, { peselSaved: true }).birthDate)
+  assert.ok(
+    validateRegistrationChild({ ...none, birthDate: '31.04.2015' }, { birthDateSaved: true })
+      .birthDate,
+  )
+  // Unticking asks for the number, which was never given.
+  assert.ok(validateRegistrationChild({ ...child, pesel: '' }, { birthDateSaved: true }).pesel)
 })
 
 test('the height is whole centimetres within a child’s range', () => {

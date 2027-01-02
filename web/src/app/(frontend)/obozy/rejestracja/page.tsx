@@ -71,6 +71,10 @@ export default async function RegistrationPage({ searchParams }: Props) {
                         ? {
                             // Not the PESEL, not a digit of it: this page opens without
                             // a login, and the last four with a birth date give it all.
+                            // Nor the birth date — only whether each is there.
+                            pesel: Boolean(registration.pesel),
+                            noPesel: Boolean(registration.noPesel),
+                            birthDate: Boolean(booking.childBirthDate),
                             height: registration.heightCm ? String(registration.heightCm) : '',
                             allergies: registration.allergies ?? '',
                             medications: registration.medications ?? '',

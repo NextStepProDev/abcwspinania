@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { text } from 'payload/shared'
 
 import { isAdmin } from '../lib/access'
 import { idOf } from '../lib/bookingEffects'
@@ -17,8 +18,8 @@ import { HEALTH_TEXT_MAX, HEIGHT_MAX_CM, HEIGHT_MIN_CM } from '../lib/validation
  *
  * Written only by the registration form (`obozy/rejestracja/actions.ts`,
  * after its own token check) and read only by the school. The child's birth
- * date (from the PESEL), the photo consent and the invoice request go onto
- * the booking: they outlive the camp.
+ * date (from the PESEL, or typed for a child without one), the photo consent
+ * and the invoice request go onto the booking: they outlive the camp.
  */
 export const CampRegistrations: CollectionConfig = {
   slug: 'camp-registrations',
@@ -60,6 +61,8 @@ export const CampRegistrations: CollectionConfig = {
         if (booking?.label) data.label = booking.label
         return data
       },
+      // One or the other: a number typed before the box was ticked does not stay.
+      ({ data }) => (data.noPesel ? { ...data, pesel: null } : data),
     ],
   },
   fields: [
@@ -80,11 +83,26 @@ export const CampRegistrations: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      // Not `required`: a child may have none — then the box below says so.
       name: 'pesel',
       type: 'text',
-      required: true,
       maxLength: 11,
       label: 'PESEL',
+      validate: (value: string | null | undefined, options: Parameters<typeof text>[1]) => {
+        if ((options.siblingData as { noPesel?: boolean }).noPesel) return true
+        if (!value?.trim()) return 'Wpisz PESEL albo zaznacz „Dziecko nie ma numeru PESEL”.'
+        return text(value, options)
+      },
+      admin: { condition: (data) => !data?.noPesel },
+    },
+    {
+      name: 'noPesel',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Dziecko nie ma numeru PESEL',
+      admin: {
+        description: 'Np. cudzoziemiec. Data urodzenia jest wtedy w zapisie dziecka.',
+      },
     },
     {
       name: 'heightCm',
